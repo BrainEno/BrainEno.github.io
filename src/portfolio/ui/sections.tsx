@@ -500,7 +500,20 @@ export function Works({
                 </ul>
                 <p className={cx("tv-sheet-fade tv-sheet-copy", zh && "is-zh")}>{t(featured.description, lang)}</p>
                 <div className="tv-sheet-fade tv-sheet-actions">
-                  {featured.isPrivate ? (
+                  {featured.liveUrl ? (
+                    <a
+                      href={featured.liveUrl}
+                      target="_blank"
+                      rel="noreferrer noopener"
+                      className="tv-sheet-link tv-sheet-link-url"
+                      data-cursor="link"
+                    >
+                      <span>{featured.liveUrl}</span>
+                      <span aria-hidden="true">
+                        <ArrowIcon />
+                      </span>
+                    </a>
+                  ) : featured.isPrivate ? (
                     <p className="tv-sheet-access">
                       {zh
                         ? "私有项目 · 源码暂不公开，本页仅展示项目说明与预览。"

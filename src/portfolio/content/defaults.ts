@@ -159,7 +159,8 @@ export const defaultContent: PortfolioContent = {
           src: "/videos/sureshot-archive-video.mp4",
           poster: "/images/works/sureshot-archive.jpg",
         },
-        url: "https://sureshot-arch.netlify.app/zh-cn/",
+        url: "https://sureshot-arch.netlify.app/",
+        liveUrl: "https://sureshot-arch.netlify.app/",
         isPrivate: true,
         description: {
           zh: "一个把 Notion 文章发布为中英双语网站的内容系统。访客从霓虹、丝绒窗帘与大理石雕像构成的红房间进入文章、主题、归档和搜索；后台负责 Notion 同步、文章缓存与站点设置。项目使用 Astro、Three.js、GSAP 和 SQLite，支持 Node SSR 与静态快照部署。",

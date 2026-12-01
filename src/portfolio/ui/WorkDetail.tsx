@@ -31,7 +31,16 @@ export function WorkDetail({ work, identity, images }: {
         <h1 className="wd-title">{t(work.title, lang)}</h1>
       </header>
       <p className="wd-text">{t(work.description, lang)}</p>
-      {work.isPrivate ? (
+      {work.liveUrl ? (
+        <a
+          className="wd-link"
+          href={work.liveUrl}
+          target="_blank"
+          rel="noreferrer noopener"
+        >
+          {work.liveUrl} <ArrowIcon />
+        </a>
+      ) : work.isPrivate ? (
         <p className="wd-access">
           {lang === "zh"
             ? "私有项目，源码暂不公开；本页仅展示项目说明与预览。"

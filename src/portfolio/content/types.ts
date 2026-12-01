@@ -50,6 +50,8 @@ export type Work = {
   video?: Video;
   /** Repository / live project link (data only — the index layout is unchanged). */
   url: string;
+  /** Optional public website URL shown even when the source repository is private. */
+  liveUrl?: string;
   /** Private works remain visible, but do not expose a misleading repository link. */
   isPrivate?: boolean;
   /** Long-form project description, used by detail views and backups. */
