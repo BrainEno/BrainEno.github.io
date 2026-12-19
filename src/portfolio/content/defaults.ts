@@ -142,7 +142,7 @@ export const defaultContent: PortfolioContent = {
       },
       {
         id: "sureshot-archive",
-        title: { zh: "SureShot Archive", en: "SureShot Archive" },
+        title: { zh: "Short Archive", en: "Short Archive" },
         year: "2026",
         credit: {
           zh: "Astro · Three.js · Notion · SQLite",
@@ -151,8 +151,8 @@ export const defaultContent: PortfolioContent = {
         image: {
           src: "/images/works/sureshot-archive.jpg",
           alt: {
-            zh: "SureShot Archive 项目预览",
-            en: "SureShot Archive project preview",
+            zh: "Short Archive 项目预览",
+            en: "Short Archive project preview",
           },
         },
         video: {
@@ -170,8 +170,8 @@ export const defaultContent: PortfolioContent = {
           {
             src: "/images/works/sureshot-archive-detail.jpg",
             alt: {
-              zh: "SureShot Archive 项目画面 02",
-              en: "SureShot Archive project frame 02",
+              zh: "Short Archive 项目画面 02",
+              en: "Short Archive project frame 02",
             },
           },
         ],
