@@ -155,69 +155,90 @@ test("mobile TV keeps the active row synced with the screen and clear of the gla
     const rowCount = await page.locator(".work-row").count();
     test.skip(rowCount < 3, "Snapshot needs at least three work rows");
 
+    const readState = (index) =>
+      page.evaluate((idx) => {
+        const activeRow = document.querySelector(".work-row.is-active");
+        const row = document.querySelector(`.work-row[data-work-index="${idx}"]`);
+        const rig = document.querySelector(".tv-active-rig");
+        const screen = document.querySelector(".tv-screen");
+        if (!row || !rig || !screen) return null;
+        const rowRect = row.getBoundingClientRect();
+        const screenRect = screen.getBoundingClientRect();
+        return {
+          scrollY: Math.round(window.scrollY),
+          activeIndex: activeRow ? Number(activeRow.getAttribute("data-work-index")) : -1,
+          active: rig.getAttribute("data-active"),
+          shownId: rig.getAttribute("data-shown-id") ?? "",
+          workId: row.getAttribute("data-work-id") ?? "",
+          rowBottom: Math.round(rowRect.bottom),
+          screenTop: Math.round(screenRect.top),
+        };
+      }, index);
+
+    const scrollToRow = (index) =>
+      page.evaluate((idx) => {
+        const row = document.querySelectorAll(".work-row")[idx];
+        if (!row) return;
+        const rect = row.getBoundingClientRect();
+        window.scrollBy(0, (rect.top + rect.bottom) / 2 - window.innerHeight * 0.42);
+      }, index);
+
+    // Programmatic jumps still pass through ScrollTrigger snap and the
+    // asynchronous CRT commit. Wait for a genuinely settled channel instead
+    // of accepting the first transient match or sleeping a fixed 450 ms.
+    const waitForStableChannel = async (index, timeout = 10000) => {
+      const deadline = Date.now() + timeout;
+      let lastSignature = "";
+      let stableSince = 0;
+      while (Date.now() < deadline) {
+        const state = await readState(index);
+        const ready = Boolean(
+          state &&
+            state.activeIndex === index &&
+            state.active === "true" &&
+            state.workId !== "" &&
+            state.shownId === state.workId &&
+            state.rowBottom <= state.screenTop + 2
+        );
+        const signature = JSON.stringify(state);
+        if (ready && signature === lastSignature) {
+          if (!stableSince) stableSince = Date.now();
+          if (Date.now() - stableSince >= 350) return state;
+        } else {
+          lastSignature = signature;
+          stableSince = 0;
+        }
+        await page.waitForTimeout(50);
+      }
+      return null;
+    };
+
     const sampleIndices = [0, Math.floor(rowCount / 2), rowCount - 1];
     let previousShownId = "";
     for (const targetIndex of sampleIndices) {
-      await page.evaluate((idx) => {
-        const works = document.querySelector("#works");
-        const rows = document.querySelectorAll(".work-row");
-        const row = rows[idx];
-        if (!works || !row) return;
-        const targetY = window.innerHeight * 0.42;
-        const rect = row.getBoundingClientRect();
-        const delta = (rect.top + rect.bottom) / 2 - targetY;
-        window.scrollBy(0, delta);
-      }, targetIndex);
-
-      await expect
-        .poll(
-          () =>
-            page.evaluate(() => {
-              const activeRow = document.querySelector(".work-row.is-active");
-              const rig = document.querySelector(".tv-active-rig");
-              const shownId = rig?.getAttribute("data-shown-id") ?? "";
-              const index = activeRow ? Number(activeRow.getAttribute("data-work-index")) : -1;
-              return { index, shownId, active: rig?.getAttribute("data-active") };
-            }),
-          { timeout: 10000, message: `Mobile TV did not lock channel ${targetIndex}` }
-        )
-        .toMatchObject({ index: targetIndex, active: "true" });
-
-      // Wait for the CRT snow commit to settle on the new work ID.
-      await expect
-        .poll(
-          () => page.locator(".tv-active-rig").getAttribute("data-shown-id"),
-          { timeout: 5000, message: `Mobile TV screen stayed on ${previousShownId} at channel ${targetIndex}` }
-        )
-        .not.toBe(previousShownId);
-
-      const sync = await page.evaluate(() => {
-        const activeRow = document.querySelector(".work-row.is-active");
-        const screen = document.querySelector(".tv-screen");
-        const rig = document.querySelector(".tv-active-rig");
-        if (!activeRow || !screen || !rig) return null;
-        const rowRect = activeRow.getBoundingClientRect();
-        const screenRect = screen.getBoundingClientRect();
-        return {
-          shownId: rig.getAttribute("data-shown-id") || "",
-          rowIndex: Number(activeRow.getAttribute("data-work-index")),
-          rowBottom: rowRect.bottom,
-          screenTop: screenRect.top,
-        };
-      });
-      expect(sync).not.toBeNull();
-      expect(sync.shownId).not.toBe("");
-      expect(sync.rowBottom).toBeLessThanOrEqual(sync.screenTop + 2);
-      previousShownId = sync.shownId;
-      // Allow any in-flight mobile snap settle to finish before the next scroll step.
-      await page.waitForTimeout(450);
+      let settled = null;
+      for (let attempt = 0; attempt < 3 && !settled; attempt += 1) {
+        await scrollToRow(targetIndex);
+        settled = await waitForStableChannel(targetIndex);
+      }
+      expect(settled, `Mobile TV did not settle on channel ${targetIndex}`).not.toBeNull();
+      expect(settled.shownId).not.toBe(previousShownId);
+      previousShownId = settled.shownId;
     }
 
-    // Tapping the locked row opens the theater for that exact work.
-    await page.locator(".work-row.is-active .work-row-hit").tap();
+    // Tapping the last row opens the theater for that exact work.
+    const finalIndex = sampleIndices[sampleIndices.length - 1];
+    const finalRow = page.locator(`.work-row[data-work-index="${finalIndex}"]`);
+    const expectedShownId = await finalRow.getAttribute("data-work-id");
+    expect(expectedShownId).toBe(previousShownId);
+    await finalRow.locator(".work-row-hit").tap();
     await expect(page.getByRole("dialog")).toBeVisible({ timeout: 10000 });
-    const shownInTheater = await page.locator(".tv-active-rig").getAttribute("data-shown-id");
-    expect(shownInTheater).toBe(previousShownId);
+    await expect
+      .poll(() => page.locator(".tv-active-rig").getAttribute("data-shown-id"), {
+        timeout: 5000,
+        message: `Theater did not keep ${expectedShownId} on screen`,
+      })
+      .toBe(expectedShownId);
   } finally {
     await context.close();
   }

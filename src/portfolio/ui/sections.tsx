@@ -637,6 +637,7 @@ export function Works({
                 )}
                 data-cursor="view"
                 data-work-index={index}
+                data-work-id={work.id}
                 onMouseEnter={(event) => {
                   const works = event.currentTarget.closest(".works");
                   if (works && videoAtPoint(works, event.clientX, event.clientY)) {
