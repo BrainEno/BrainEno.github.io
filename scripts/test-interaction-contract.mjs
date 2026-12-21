@@ -6,7 +6,10 @@ import { boothSpinRate, shouldPauseBooth } from "../src/portfolio/three/booth-vi
 import {
   channelKey,
   containsPoint,
+  createMobileChannelController,
   createTransitionEpoch,
+  guideRowVisibility,
+  nearestRowIndex,
   ownsPlaybackResult,
   videoControlCopy,
 } from "../src/portfolio/ui/tv-transition.ts";
@@ -220,4 +223,86 @@ test("a late play promise is invalidated by either a retune or a later pause", (
   assert.equal(ownsPlaybackResult(channels, latestChannel, playback, latestPlay), true);
   channels.next();
   assert.equal(ownsPlaybackResult(channels, latestChannel, playback, latestPlay), false);
+});
+
+test("nearestRowIndex picks the row center closest to the tuner line", () => {
+  const rows = [
+    { top: 100, bottom: 180 },
+    { top: 180, bottom: 260 },
+    { top: 260, bottom: 340 },
+  ];
+  assert.equal(nearestRowIndex(140, rows), 0);
+  assert.equal(nearestRowIndex(218, rows), 1);
+  assert.equal(nearestRowIndex(295, rows), 2);
+  assert.equal(nearestRowIndex(20, rows), -1);
+  assert.equal(nearestRowIndex(420, rows), -1);
+  assert.equal(nearestRowIndex(200, []), -1);
+  assert.equal(nearestRowIndex(Number.NaN, rows), -1);
+});
+
+test("guideRowVisibility fades rows smoothly and disables taps above the TV cutoff", () => {
+  const hidden = guideRowVisibility({ top: 100, bottom: 200 }, 240, 56);
+  assert.deepEqual(hidden, { opacity: 0, interactive: false });
+
+  const mid = guideRowVisibility({ top: 230, bottom: 276 }, 240, 56);
+  assert.ok(mid.opacity > 0 && mid.opacity < 1);
+  assert.equal(mid.interactive, true);
+
+  const faint = guideRowVisibility({ top: 190, bottom: 258 }, 240, 56);
+  assert.ok(faint.opacity > 0 && faint.opacity < 0.35);
+  assert.equal(faint.interactive, false);
+
+  const visible = guideRowVisibility({ top: 320, bottom: 400 }, 240, 56);
+  assert.deepEqual(visible, { opacity: 1, interactive: true });
+});
+
+test("mobile channel controller updates targets immediately and locks only the settled index", () => {
+  let nextId = 1;
+  const timers = new Map();
+  const host = {
+    setTimeout(cb) {
+      const id = nextId++;
+      timers.set(id, cb);
+      return id;
+    },
+    clearTimeout(id) {
+      timers.delete(id);
+    },
+  };
+  const targets = [];
+  const locks = [];
+  const controller = createMobileChannelController(
+    {
+      onTarget: (index) => targets.push(index),
+      onLock: (index) => locks.push(index),
+    },
+    95,
+    host
+  );
+
+  controller.update(0);
+  controller.update(1);
+  controller.update(2);
+  controller.update(3);
+  assert.deepEqual(targets, [0, 1, 2, 3]);
+  assert.deepEqual(locks, []);
+  assert.equal(timers.size, 1);
+
+  for (const cb of [...timers.values()]) cb();
+  timers.clear();
+  assert.deepEqual(locks, [3]);
+
+  controller.lockNow(5);
+  assert.deepEqual(targets, [0, 1, 2, 3, 5]);
+  assert.deepEqual(locks, [3, 5]);
+
+  controller.update(-1);
+  assert.deepEqual(targets, [0, 1, 2, 3, 5, -1]);
+  assert.deepEqual(locks, [3, 5, -1]);
+
+  controller.update(2);
+  controller.dispose();
+  assert.equal(timers.size, 0);
+  controller.update(4);
+  assert.deepEqual(targets, [0, 1, 2, 3, 5, -1, 2]);
 });

@@ -296,3 +296,13 @@ test("TV edits are per-work and do not replace full takes or leak to other chann
   assert.ok(!works.items[1].video.previewSrc);
   assert.equal(works.items[2].video, undefined);
 });
+
+test("default content ships capabilities, method and no private GitHub link for book-management-system", () => {
+  assert.ok(defaultContent.capabilities.items.length >= 4);
+  assert.ok(defaultContent.method.principles.length >= 3);
+  assert.ok(defaultContent.method.steps.length >= 4);
+  const bms = defaultContent.works.items.find((item) => item.id === "book-management-system");
+  assert.ok(bms, "book-management-system work should exist");
+  assert.equal(bms.isPrivate, true);
+  assert.equal(bms.url, "");
+});

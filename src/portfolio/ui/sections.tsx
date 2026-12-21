@@ -9,7 +9,8 @@
  */
 "use client";
 
-import { memo, type CSSProperties } from "react";
+import Link from "next/link";
+import { memo, useEffect, useState, type CSSProperties } from "react";
 import TvShowreel from "./TvShowreel";
 import { Img } from "./Img";
 import { asset } from "../seo/asset";
@@ -156,6 +157,7 @@ export const Journey = memo(function Journey({ lang, content, name }: JourneyPro
   })();
   return (
     <section className="journey" aria-label={heading}>
+      <div className="journey-twilight" aria-hidden="true" />
       <div className="story-layer">
         <div className="story-visual">
           {/* Keep the document outline without a second visible label. */}
@@ -170,6 +172,7 @@ export const Journey = memo(function Journey({ lang, content, name }: JourneyPro
                 // Intro media is fetched and decoded before the pin is measured.
                 loading="eager"
                 decoding="async"
+                water={false}
               />
             </div>
             {t(content.portraitCredit, lang) ? (
@@ -287,6 +290,8 @@ export const TvMessage = memo(function TvMessage({ email }: { email: string }) {
 type WorksProps = SectionProps<"works"> & {
   email: string;
   activeIndex: number;
+  /** Index currently under the mobile tuner line while dragging before lock. */
+  tuningIndex: number;
   /** Index of the work opened in the theater, or -1 while browsing the index. */
   theaterIndex: number;
   /**
@@ -351,6 +356,7 @@ export function Works({
   content,
   email,
   activeIndex,
+  tuningIndex,
   theaterIndex,
   sheetIndex,
   onPreview,
@@ -362,6 +368,14 @@ export function Works({
   const active = activeIndex >= 0 ? content.items[activeIndex] : undefined;
   const featured = sheetIndex >= 0 ? content.items[sheetIndex] : undefined;
   const theaterOpen = theaterIndex >= 0;
+  const displayChannelIndex = theaterOpen
+    ? activeIndex
+    : tuningIndex >= 0
+      ? tuningIndex
+      : activeIndex;
+  const displayWork = displayChannelIndex >= 0 ? content.items[displayChannelIndex] : undefined;
+  const isTuning = !theaterOpen && tuningIndex >= 0 && tuningIndex !== activeIndex;
+  const preloadSrcs = content.items.map((item) => item.video?.poster || item.image.src);
   const { screen, width, height, src, alphaSrc } = content.tv;
   const tvStyle = {
     "--tv-ratio": `${width} / ${height}`,
@@ -372,6 +386,8 @@ export function Works({
     "--screen-height": `${screen.height}%`,
     "--screen-cx": `${screen.left + screen.width / 2}%`,
     "--screen-cy": `${screen.top + screen.height / 2}%`,
+    "--screen-cx-ratio": String((screen.left + screen.width / 2) / 100),
+    "--screen-cy-ratio": String((screen.top + screen.height / 2) / 100),
   } as CSSProperties;
 
   return (
@@ -414,13 +430,15 @@ export function Works({
               label={(text) => t(text, lang)}
               language={lang}
               autoplay={theaterOpen}
+              tuning={isTuning}
+              preloadSrcs={preloadSrcs}
             />
             <TvMessage email={email} />
             {/* Channel number flashed in the tube's corner after each change. */}
             <div className="tv-osd-layer" aria-hidden="true">
-              {active ? (
-                <span key={active.id} className="tv-osd">
-                  CH {String(activeIndex + 1).padStart(2, "0")}
+              {displayWork ? (
+                <span key={displayWork.id} className="tv-osd">
+                  CH {String(displayChannelIndex + 1).padStart(2, "0")}
                 </span>
               ) : null}
             </div>
@@ -612,7 +630,11 @@ export function Works({
             return (
               <li
                 key={work.id}
-                className={cx("work-row", zh && "is-zh", index === activeIndex && "is-active")}
+                className={cx(
+                  "work-row",
+                  zh && "is-zh",
+                  index === activeIndex && "is-active"
+                )}
                 data-cursor="view"
                 data-work-index={index}
                 onMouseEnter={(event) => {
@@ -751,6 +773,204 @@ function ContactBooth({ fallback, plateText }: { fallback: string; plateText: st
   );
 }
 
+export const Capabilities = memo(function Capabilities({
+  lang,
+  content,
+  works,
+}: SectionProps<"capabilities"> & { works: PortfolioContent["works"]["items"] }) {
+  const zh = lang === "zh";
+  const [openId, setOpenId] = useState<string>(content.items[0]?.id ?? "");
+  const workIds = new Set(works.map((work) => work.id));
+
+  return (
+    <section id="capabilities" className="capabilities" aria-label={t(content.heading, lang)}>
+      <div className="cap-inner">
+        <header className="cap-head">
+          <div className="cap-head-title">
+            <p className={cx("cap-kicker", zh && "is-zh")}>{t(content.kicker, lang)}</p>
+            <h2 className={cx("cap-title", zh && "is-zh")}>
+              {zh ? (
+                t(content.heading, lang)
+              ) : (
+                <>
+                  <span>{content.headingDisplay}</span>{" "}
+                  <em className="cap-title-accent">{content.headingAccent}</em>
+                </>
+              )}
+            </h2>
+          </div>
+          <p className={cx("cap-lead", zh && "is-zh")}>{t(content.lead, lang)}</p>
+        </header>
+
+        <ol className="cap-list">
+          {content.items.map((item, index) => {
+            const isOpen = openId === item.id;
+            const hasProof = Boolean(item.workId && workIds.has(item.workId));
+            return (
+              <li
+                key={item.id}
+                className={cx("cap-row", isOpen && "is-open", zh && "is-zh")}
+              >
+                <span className="cap-row-wash" aria-hidden="true" />
+                <button
+                  type="button"
+                  className="cap-row-toggle"
+                  aria-expanded={isOpen}
+                  aria-controls={`cap-panel-${item.id}`}
+                  onClick={() => setOpenId((current) => (current === item.id ? "" : item.id))}
+                >
+                  <span className="cap-row-index">{String(index + 1).padStart(2, "0")}</span>
+                  <span className="cap-row-heading">
+                    <span className="cap-row-title-wrap">
+                      <span className="cap-row-title">{t(item.title, lang)}</span>
+                      <span className="cap-row-title-alt" aria-hidden="true">
+                        {t(item.title, lang)}
+                      </span>
+                    </span>
+                    <span className="cap-row-sub">{t(item.subtitle, lang)}</span>
+                  </span>
+                  <span className="cap-row-plus" aria-hidden="true">
+                    {isOpen ? "−" : "+"}
+                  </span>
+                </button>
+                <div id={`cap-panel-${item.id}`} className="cap-row-detail">
+                  <p className="cap-row-summary">{t(item.summary, lang)}</p>
+                  <ul className="cap-row-stack" aria-label={zh ? "相关技术" : "Stack"}>
+                    {item.stack.map((tech) => (
+                      <li key={tech} className="cap-pill">{tech}</li>
+                    ))}
+                  </ul>
+                  <div className="cap-row-proof-wrap">
+                    {hasProof && item.workId ? (
+                      <Link
+                        href={`/works/${item.workId}/`}
+                        className="cap-proof"
+                        data-cursor="link"
+                      >
+                        <span>{t(item.proofLabel, lang)}</span>
+                        <span className="cap-proof-arrow" aria-hidden="true">
+                          <ArrowIcon />
+                        </span>
+                      </Link>
+                    ) : null}
+                  </div>
+                </div>
+              </li>
+            );
+          })}
+        </ol>
+
+        <aside className="cap-focus" aria-label={t(content.focusLabel, lang)}>
+          <p className={cx("cap-focus-label", zh && "is-zh")}>{t(content.focusLabel, lang)}</p>
+          <ul className="cap-focus-grid">
+            {content.focusItems.map((entry) => (
+              <li key={entry.project} className="cap-focus-item">
+                <div className="cap-focus-top">
+                  <span className="cap-focus-project">{entry.project}</span>
+                  <span className={cx("cap-focus-status", zh && "is-zh")}>{t(entry.status, lang)}</span>
+                </div>
+                <p className={cx("cap-focus-note", zh && "is-zh")}>{t(entry.note, lang)}</p>
+              </li>
+            ))}
+          </ul>
+        </aside>
+      </div>
+    </section>
+  );
+});
+
+export const Method = memo(function Method({ lang, content }: SectionProps<"method">) {
+  const zh = lang === "zh";
+
+  return (
+    <section id="method" className="method" aria-label={t(content.heading, lang)}>
+      <div className="method-velvet" aria-hidden="true" />
+      <div className="method-spotlight" aria-hidden="true" />
+      <div className="method-grain" aria-hidden="true" />
+
+      <div className="method-inner">
+        <header className="method-head">
+          <div className="method-head-left">
+            <p className={cx("method-kicker", zh && "is-zh")}>{t(content.kicker, lang)}</p>
+            <h2 className={cx("method-title", zh && "is-zh")}>
+              {zh ? (
+                t(content.heading, lang)
+              ) : (
+                <>
+                  <span>{content.headingDisplay}</span>{" "}
+                  <em className="method-title-accent">{content.headingAccent}</em>
+                </>
+              )}
+            </h2>
+            <p className={cx("method-lead", zh && "is-zh")}>{t(content.lead, lang)}</p>
+          </div>
+
+          <dl className="method-specs">
+            {content.specs.map((spec, index) => (
+              <div key={index} className="method-spec-row">
+                <dt className={cx(zh && "is-zh")}>{t(spec.label, lang)}</dt>
+                <dd className={cx(zh && "is-zh")}>{t(spec.value, lang)}</dd>
+              </div>
+            ))}
+          </dl>
+        </header>
+
+        <ol className="method-principles">
+          {content.principles.map((item) => (
+            <li key={item.index} className={cx("method-principle", zh && "is-zh")}>
+              <span className="method-principle-index">
+                <i className="method-crimson-dot" aria-hidden="true" />
+                {item.index}
+              </span>
+              <h3 className="method-principle-title">{t(item.title, lang)}</h3>
+              <p className="method-principle-body">{t(item.body, lang)}</p>
+            </li>
+          ))}
+        </ol>
+
+        <div className="method-cadence">
+          <p className={cx("method-steps-label", zh && "is-zh")}>{t(content.stepsLabel, lang)}</p>
+          <ol className="method-steps">
+            {content.steps.map((step) => (
+              <li key={step.index} className={cx("method-step", zh && "is-zh")}>
+                <span className="method-step-index">{step.index}</span>
+                <h3 className="method-step-title">{t(step.title, lang)}</h3>
+                <p className="method-step-detail">{t(step.detail, lang)}</p>
+                <span className="method-step-deliverable">{t(step.deliverable, lang)}</span>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </div>
+    </section>
+  );
+});
+
+function LocalClock() {
+  const [clock, setClock] = useState("GMT+8");
+
+  useEffect(() => {
+    const format = () => {
+      try {
+        const value = new Intl.DateTimeFormat("en-GB", {
+          timeZone: "Asia/Shanghai",
+          hour: "2-digit",
+          minute: "2-digit",
+          hour12: false,
+        }).format(new Date());
+        setClock(`${value} GMT+8`);
+      } catch {
+        setClock("GMT+8");
+      }
+    };
+    format();
+    const timer = window.setInterval(format, 30000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  return <span className="contact-clock">{clock}</span>;
+}
+
 export const Contact = memo(function Contact({ lang, content }: SectionProps<"contact">) {
   const zh = lang === "zh";
   const mailto = `mailto:${content.email}`;
@@ -828,6 +1048,14 @@ export const Contact = memo(function Contact({ lang, content }: SectionProps<"co
 
         <div className="contact-footer">
           <p className="contact-copyright">{content.copyright}</p>
+          {content.availability ? (
+            <p className={cx("contact-availability", zh && "is-zh")}>
+              <span className="contact-avail-dot" aria-hidden="true" />
+              <span>{t(content.availability, lang)}</span>
+              <span aria-hidden="true">·</span>
+              <LocalClock />
+            </p>
+          ) : null}
           {content.credit.name ? (
             <p className={cx("contact-credit", zh && "is-zh")}>
               {t(content.credit.prefix, lang)}{" "}

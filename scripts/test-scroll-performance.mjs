@@ -149,6 +149,8 @@ test("marquee speed boost is symmetric, finite and capped", () => {
 test("portfolio hash parsing accepts only known sections", () => {
   assert.equal(sectionFromHash("#intro"), "intro");
   assert.equal(sectionFromHash("#works"), "works");
+  assert.equal(sectionFromHash("#capabilities"), "capabilities");
+  assert.equal(sectionFromHash("#method"), "method");
   assert.equal(sectionFromHash("#contact"), "contact");
   assert.equal(sectionFromHash(""), null);
   assert.equal(sectionFromHash("#admin"), null);

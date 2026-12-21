@@ -31,6 +31,8 @@ export const defaultContent: PortfolioContent = {
   navigation: {
     intro: { zh: "简介", en: "Intro" },
     works: { zh: "作品", en: "Works" },
+    capabilities: { zh: "擅长", en: "Craft" },
+    method: { zh: "方式", en: "Method" },
     contact: { zh: "联系", en: "Contact" },
   },
   hero: {
@@ -132,8 +134,8 @@ export const defaultContent: PortfolioContent = {
         url: "https://github.com/BrainEno/lyric-forge-ktv",
         isPrivate: false,
         description: {
-          zh: "本地优先的 KTV 编排与伴唱工具：集逐字时间轴打轴、伴奏音轨对齐与离线曲库管理于一体，单机即可流畅开唱，零服务端依赖。",
-          en: "A local-first KTV authoring and playback studio: syllable-level lyric timing, backing-track sync, and an offline songbook running entirely on a single device with zero server dependency.",
+          zh: "本地优先的 KTV 歌词编排与伴唱桌面应用：提供本地工程管理、逐字时间轴打轴与伴奏对齐，单机离线运行，无需服务端依赖。",
+          en: "A local-first desktop KTV authoring and accompaniment studio: local project workspace, syllable-level lyric timing, and backing-track sync running entirely offline with zero server dependency.",
         },
         detailImages: [{
           src: "/images/works/lyric-forge-ktv-detail.webp",
@@ -163,8 +165,8 @@ export const defaultContent: PortfolioContent = {
         liveUrl: "https://sureshot-arch.netlify.app/",
         isPrivate: true,
         description: {
-          zh: "一个把 Notion 文章发布为中英双语网站的内容系统。访客从霓虹、丝绒窗帘与大理石雕像构成的红房间进入文章、主题、归档和搜索；后台负责 Notion 同步、文章缓存与站点设置。项目使用 Astro、Three.js、GSAP 和 SQLite，支持 Node SSR 与静态快照部署。",
-          en: "A bilingual publishing system that turns Notion articles into a website. A red room of neon, velvet curtains and a marble statue leads into articles, topics, archive and search, while the admin handles Notion sync, article caching and site settings. Built with Astro, Three.js, GSAP and SQLite, with Node SSR and static snapshot deployments.",
+          zh: "将 Notion 内容转化为中英双语出版物的定制站点。前台以霓虹、丝绒与雕像构成的空间叙事切入文章、主题与归档检索；后台负责 Notion 同步、SQLite 缓存与静态/SSR 双模式部署。",
+          en: "A bespoke bilingual publishing system transforming Notion content into a website. A spatial red room of neon, velvet curtains, and a marble statue opens into articles, topics, archive, and search, backed by Notion sync, SQLite caching, and Node SSR or static snapshot deployment.",
         },
         detailImages: [
           {
@@ -184,8 +186,8 @@ export const defaultContent: PortfolioContent = {
         },
         year: "—",
         credit: {
-          zh: "项目资料整理中",
-          en: "Project notes in progress",
+          zh: "私有系统 · 演示整理中",
+          en: "Private suite · Walkthrough in progress",
         },
         image: {
           src: "/images/works/book-management-system-placeholder.svg",
@@ -194,11 +196,11 @@ export const defaultContent: PortfolioContent = {
             en: "book-management-system placeholder preview",
           },
         },
-        url: "https://github.com/BrainEno/book-management-system",
+        url: "",
         isPrivate: true,
         description: {
-          zh: "一个图书管理项目。当前仅展示占位预览；功能、界面与技术栈说明将在核对项目源码后补充。",
-          en: "A book management project. A placeholder preview is shown for now; features, interface notes and the technology stack will be added after the project source has been reviewed.",
+          zh: "私有图书管理系统。聚焦馆藏编目、借阅流转与后台运维场景的定制化应用；当前为阶段性预览，完整功能演示视频正在整理剪辑中。",
+          en: "A private book management system tailored for cataloguing, circulation workflows, and back-office operations. A placeholder preview is shown while an edited walkthrough video is being prepared.",
         },
         detailImages: [],
       },
@@ -214,8 +216,8 @@ export const defaultContent: PortfolioContent = {
         url: "https://github.com/BrainEno/no-wave",
         isPrivate: false,
         description: {
-          zh: "基于 pnpm Workspace 构建的全栈 TypeScript 应用：前后端共享领域模型与端到端类型契约，内建严格的静态检查、自动化测试与增量构建流水线。",
-          en: "A full-stack TypeScript application structured as a pnpm monorepo: shared domain models and end-to-end type contracts across client and API, backed by strict verification and incremental builds.",
+          zh: "自托管的全栈内容发布系统与后端 API（同时为 flutter-blog 提供数据服务）。基于 pnpm Workspace 构建，前后端共享领域模型与端到端类型契约，配套严格的静态检查与增量构建流水线。",
+          en: "A self-hosted full-stack publishing platform and API backend powering flutter-blog. Structured as a pnpm workspace monorepo with shared domain models, end-to-end type contracts, strict static verification, and incremental builds.",
         },
         detailImages: [],
       },
@@ -237,8 +239,8 @@ export const defaultContent: PortfolioContent = {
         url: "https://github.com/BrainEno/ScribeForge",
         isPrivate: false,
         description: {
-          zh: "将扫描书整理成可读的电子书。在桌面端导入 PDF，逐页核对两路 OCR 的分歧，确认修订后导出 EPUB。",
-          en: "Turn a scanned book into an EPUB: import a PDF, review disagreements between two OCR readings page by page, and export the corrected text.",
+          zh: "面向扫描书籍的本地电子书整理工作台。在桌面端导入 PDF，通过双路 OCR 交叉比对并逐页人工裁决差异，修订后直接导出排版洁净的 EPUB。",
+          en: "A local desktop workbench that turns scanned books into clean EPUBs: import a PDF, adjudicate disagreements between two OCR passes page by page, and export the corrected edition directly.",
         },
         detailImages: [{
           src: "/images/works/scribeforge-detail.webp",
@@ -266,8 +268,8 @@ export const defaultContent: PortfolioContent = {
         url: "https://github.com/BrainEno/flutter-blog",
         isPrivate: false,
         description: {
-          zh: "No Wave 的 Flutter 移动客户端：离线缓存阅读、本地草稿、点赞收藏、标签浏览与全文搜索，正文以 Markdown 呈现，数据来自自托管的 no-wave API；界面沿用纸色与墨色的编辑式排版，并跟随系统的深浅色与字号设置。",
-          en: "The Flutter client for No Wave: offline reading with a local cache, on-device drafts, likes and bookmarks, tag browsing and full-text search, Markdown bodies served by the self-hosted no-wave API — set in the same paper-and-ink editorial layout, and following the system theme and type scale.",
+          zh: "no-wave 的跨平台移动客户端。沿用纸墨风格的编辑式阅读排版，支持离线缓存、本地草稿、收藏标签与全文检索，并完整适配系统深浅色与动态字号。",
+          en: "The cross-platform mobile client for no-wave, set in paper-and-ink editorial typography with offline caching, on-device drafts, bookmarks, tags, full-text search, and full system theme and type-scale fidelity.",
         },
         detailImages: [
           { src: "/images/works/flutter-blog/feed.webp", alt: { zh: "iPhone 首页：最新文章列表与首篇封面", en: "iPhone feed with the latest articles and lead cover" } },
@@ -293,8 +295,8 @@ export const defaultContent: PortfolioContent = {
         url: "https://github.com/BrainEno/win7-book-management",
         isPrivate: false,
         description: {
-          zh: "面向 Windows 7 的书店进销存桌面软件。工作台汇总店内业务，可按书目查库存、登记采购与销售，再查看经营报表。",
-          en: "A desktop stock manager for bookstores running Windows 7. Check stock by title, record purchases and sales, and review business reports from the dashboard.",
+          zh: "专为老旧 Windows 7 书店环境打造的离线进销存桌面软件（BOOK DESK）。基于 WinForms 与本地 SQLite，一站式完成书目检索、采购入库、销售登记与日常经营报表。",
+          en: "BOOK DESK — an offline WinForms and SQLite inventory suite engineered specifically for legacy Windows 7 bookstores: catalogue lookup, purchasing, sales recording, and daily business reports in one calm desktop shell.",
         },
         detailImages: [{
           src: "/images/works/win7-book-management-detail.webp",
@@ -303,11 +305,159 @@ export const defaultContent: PortfolioContent = {
       },
     ],
   },
+  capabilities: {
+    kicker: { zh: "擅长领域", en: "Capabilities" },
+    heading: { zh: "我擅长什么", en: "What I build" },
+    headingDisplay: "What I",
+    headingAccent: "craft",
+    lead: {
+      zh: "从视觉定调、交互动效到工程交付由同一双手完成。擅长在审美克制与工程可靠之间找到平衡，让工具在离线、低配与移动端同样站得住脚。",
+      en: "Visual direction, motion systems, and production engineering from one desk — restrained aesthetics backed by software that holds up offline, on modest hardware, and on mobile.",
+    },
+    items: [
+      {
+        id: "web-motion",
+        title: { zh: "Web 工程与交互动效", en: "Web Engineering & Motion" },
+        subtitle: { zh: "性能与叙事并行", en: "Performance with narrative" },
+        summary: {
+          zh: "滚动编排、WebGL 轻量化场景与纯静态导出。把帧率、响应速度与无障碍当作设计语言的一部分，而非上线后的补丁。",
+          en: "Scroll choreography, lightweight WebGL scenes, and static exports where frame pacing, responsiveness, and accessibility are part of the design language.",
+        },
+        stack: ["TypeScript", "Next.js", "Astro", "GSAP", "Three.js"],
+        proofLabel: { zh: "查看 Short Archive", en: "View Short Archive" },
+        workId: "sureshot-archive",
+      },
+      {
+        id: "native-flutter",
+        title: { zh: "跨平台原生应用", en: "Native Apps · Flutter" },
+        subtitle: { zh: "桌面与移动端客户端", en: "Desktop & mobile clients" },
+        summary: {
+          zh: "打造专注内容与本地体验的客户端：离线缓存、本地草稿、精确的排版层级，以及跟随系统的深浅色与字体缩放。",
+          en: "Focused clients built around local reliability: offline caching, on-device drafts, disciplined typography, and faithful system theme and type-scale support.",
+        },
+        stack: ["Flutter", "Dart", "SQLite"],
+        proofLabel: { zh: "查看 flutter-blog", en: "View flutter-blog" },
+        workId: "flutter-blog",
+      },
+      {
+        id: "local-first-systems",
+        title: { zh: "全栈与本地优先系统", en: "Full-Stack & Local-First" },
+        subtitle: { zh: "数据归用户掌控", en: "Data stays with its owner" },
+        summary: {
+          zh: "基于 monorepo 的端到端类型契约、自托管内容 API 与可独立运行的桌面工具流，减少不必要的云端耦合。",
+          en: "Monorepo architectures with shared domain contracts, self-hosted publishing APIs, and single-device desktop workflows free of unnecessary cloud lock-in.",
+        },
+        stack: ["TypeScript", "Python", "Node.js", "SQLite"],
+        proofLabel: { zh: "查看 ScribeForge", en: "View ScribeForge" },
+        workId: "scribeforge",
+      },
+      {
+        id: "interface-systems",
+        title: { zh: "界面系统与独立交付", en: "Interface Systems & Delivery" },
+        subtitle: { zh: "从概念到上线", en: "Concept to release" },
+        summary: {
+          zh: "用统一的字体比例、间距网格与状态语言组织复杂软件，在旧环境与现代屏幕之间都保持清晰、耐看、好上手。",
+          en: "Coherent type scales, spacing grids, and state languages that bring quiet clarity to complex tools across both legacy desktops and modern displays.",
+        },
+        stack: ["Design Systems", "WinForms", "C# / .NET", "Playwright"],
+        proofLabel: { zh: "查看 win7-book-management", en: "View BOOK DESK" },
+        workId: "win7-book-management",
+      },
+    ],
+    focusLabel: { zh: "近期专注", en: "Currently in the workshop" },
+    focusItems: [
+      {
+        project: "ScribeForge",
+        note: { zh: "双路 OCR 差异比对与 EPUB 排版导出打磨", en: "Refining dual-OCR disagreement review and EPUB export" },
+        status: { zh: "进行中", en: "Active" },
+      },
+      {
+        project: "lyric-forge-ktv",
+        note: { zh: "逐字时间轴编辑体验与离线工程管理", en: "Syllable-level timing editor and offline project workflows" },
+        status: { zh: "迭代中", en: "Iterating" },
+      },
+      {
+        project: "book-management-system",
+        note: { zh: "私有系统功能梳理与介绍视频剪辑", en: "Documenting private workflows and cutting a walkthrough video" },
+        status: { zh: "整理中", en: "Preparing" },
+      },
+    ],
+  },
+  method: {
+    kicker: { zh: "工作方式", en: "Working Method" },
+    heading: { zh: "我怎样工作", en: "How I work" },
+    headingDisplay: "How I",
+    headingAccent: "work",
+    lead: {
+      zh: "好的作品往往诞生在安静、专注且权责清晰的节奏里。比起热闹的流水线协作，我更擅长以独立主导的方式把事情做透。",
+      en: "Strong software usually comes from quiet focus and clear ownership. Rather than crowded hand-off pipelines, I work best leading a project end to end.",
+    },
+    specs: [
+      { label: { zh: "工作模式", en: "Mode" }, value: { zh: "独立主导 · Solo-First", en: "Solo-First" } },
+      { label: { zh: "修改节奏", en: "Iteration" }, value: { zh: "先沟通透彻，再集中修订", en: "Align deeply, revise in batches" } },
+      { label: { zh: "项目权责", en: "Ownership" }, value: { zh: "保留设计与工程主导权", en: "Creative & technical lead" } },
+      { label: { zh: "交付范围", en: "Scope" }, value: { zh: "视觉定调 → 工程落地 → 验收", en: "Direction → Build → Verification" } },
+    ],
+    principles: [
+      {
+        index: "01",
+        title: { zh: "倾向一个人完成，端到端负责", en: "Solo end-to-end ownership" },
+        body: {
+          zh: "我更习惯独自承担从界面设计、交互节奏到代码实现的完整链路。减少多人传话带来的信息损耗，才能让最终成品和最初判断保持同一套精度。",
+          en: "I prefer owning the full arc from interface design and motion feel through production code. Eliminating hand-off friction keeps the finished product faithful to the original intent.",
+        },
+      },
+      {
+        index: "02",
+        title: { zh: "先沟通清楚，再集中修改", en: "Align first, revise cleanly" },
+        body: {
+          zh: "在动手写代码前，我会花足够时间与你把目标、边界和取舍聊透；每一轮修改都基于明确共识成批推进，而不是陷入零碎、反复的即时改动。",
+          en: "Before committing to code, we clarify goals, constraints, and trade-offs. Each round of changes happens deliberately in focused batches instead of fragmented back-and-forth.",
+        },
+      },
+      {
+        index: "03",
+        title: { zh: "希望拥有主导权，并对结果负责", en: "Lead the craft, own the outcome" },
+        body: {
+          zh: "一个好产品需要统一的审美与技术判断。我希望在视觉语言、交互细节与架构方案上保留充分主导空间——你提出问题与方向，我用专业判断给出答案。",
+          en: "Coherent work requires a single point of view. I ask for room to lead visual direction, interaction details, and architecture — you define the problem, and I answer for the quality of the solution.",
+        },
+      },
+    ],
+    stepsLabel: { zh: "合作节奏", en: "Typical cadence" },
+    steps: [
+      {
+        index: "01",
+        title: { zh: "需求对齐", en: "Alignment" },
+        detail: { zh: "明确目标、使用场景、边界约束与验收口径，确保双方站在同一张地图上。", en: "Clarify goals, context, constraints, and what success looks like before design begins." },
+        deliverable: { zh: "一页目标与范围说明", en: "One-page scope brief" },
+      },
+      {
+        index: "02",
+        title: { zh: "关键界面定调", en: "Key direction" },
+        detail: { zh: "先通过 2–3 个核心画面与动效原型确定气质，不盲目铺开全量开发。", en: "Set the visual and motion language through 2–3 decisive screens before scaling out." },
+        deliverable: { zh: "核心画面 / 原型", en: "Core screens & prototype" },
+      },
+      {
+        index: "03",
+        title: { zh: "独立实现", en: "Focused build" },
+        detail: { zh: "按既定方向独立完成工程实现与静态检查，节点交付可真实操作的预览版本。", en: "Execute the build with strict type checks and share playable milestone previews." },
+        deliverable: { zh: "里程碑预览版本", en: "Milestone preview build" },
+      },
+      {
+        index: "04",
+        title: { zh: "集中打磨与交付", en: "Refine & ship" },
+        detail: { zh: "汇总共识后集中完成修订，执行跨端与性能验收，顺利交付上线。", en: "Apply agreed revisions in one focused pass, verify across devices, and ship cleanly." },
+        deliverable: { zh: "源码 / 静态产物与文档", en: "Production build & notes" },
+      },
+    ],
+  },
   contact: {
     phone: "@BrainEno",
     email: "nodeman24@outlook.com",
     headlines: ["CALL ME", "FOR THE", "MARQUEE MOON"],
     marquee: { zh: "随时联系 —", en: "Get in touch —" },
+    availability: { zh: "开放少量独立合作 · 远程", en: "Open for select independent work · Remote" },
     image: {
       src: "/images/telephone-booth.webp",
       alt: { zh: "电话亭", en: "Telephone booth" },

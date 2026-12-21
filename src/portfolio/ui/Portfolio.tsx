@@ -31,9 +31,11 @@ import { openTheater, type TheaterHandle } from "../scroll/theater";
 import { focusAfterReveal } from "./focus-after-reveal";
 import { cx } from "./cx";
 import {
+  Capabilities,
   Contact,
   Hero,
   Journey,
+  Method,
   Works,
   videoAtPoint,
 } from "./sections";
@@ -41,7 +43,7 @@ import {
 import { useLanguage, changeLanguage } from "./useLanguage";
 
 const SEEN_KEY = "pf-preloaded";
-const SECTIONS: SectionId[] = ["intro", "works", "contact"];
+const SECTIONS: SectionId[] = ["intro", "works", "capabilities", "method", "contact"];
 
 type HeaderProps = {
   name: string;
@@ -96,6 +98,7 @@ const Header = memo(function Header({ name, lang, section, navigation, onLanguag
             key={id}
             type="button"
             className={cx("header-item nav-entry", section === id && "is-active")}
+            data-section={id}
             aria-current={section === id ? "true" : undefined}
             onClick={() => onNavigate(id)}
             data-cursor="link"
@@ -163,8 +166,8 @@ function Cursor({
       syncRef.current = null;
       return;
     }
-    const xTo = gsap.quickTo(el, "x", { duration: 0.45, ease: "power3" });
-    const yTo = gsap.quickTo(el, "y", { duration: 0.45, ease: "power3" });
+    const xTo = gsap.quickTo(el, "x", { duration: 0.08, ease: "power2.out" });
+    const yTo = gsap.quickTo(el, "y", { duration: 0.08, ease: "power2.out" });
     let visible = false;
     let pointerX = 0;
     let pointerY = 0;
@@ -248,8 +251,8 @@ function Cursor({
       pointerY = event.clientY;
       if (!visible) {
         visible = true;
-        gsap.set(el, { x: pointerX, y: pointerY });
-        gsap.to(el, { autoAlpha: 1, duration: 0.3 });
+        gsap.set(el, { x: pointerX, y: pointerY, force3D: true });
+        gsap.to(el, { autoAlpha: 1, duration: 0.16, ease: "power2.out" });
       }
       xTo(pointerX);
       yTo(pointerY);
@@ -258,7 +261,7 @@ function Cursor({
     const onLeave = () => {
       visible = false;
       cancelQueued();
-      gsap.to(el, { autoAlpha: 0, duration: 0.3 });
+      gsap.to(el, { autoAlpha: 0, duration: 0.16, ease: "power2.out" });
       if (!document.activeElement?.closest(".work-row")) onHoverWork(-1);
     };
     window.addEventListener("pointermove", onMove, { passive: true });
@@ -283,6 +286,8 @@ export default function Portfolio({ content }: { content: PortfolioContent }) {
   const [section, setSection] = useState<SectionId>("intro");
   const [loadStatus, setLoadStatus] = useState<"loading" | "ready" | null>(null);
   const [activeWork, setActiveWork] = useState(-1);
+  const [tuningWork, setTuningWork] = useState(-1);
+  const setTuningWorkRef = useRef(setTuningWork);
   const [theaterWork, setTheaterWork] = useState(-1);
   // The sheet outlives the theater by one exit animation (see `closeWork`).
   const [sheetWork, setSheetWork] = useState(-1);
@@ -348,6 +353,7 @@ export default function Portfolio({ content }: { content: PortfolioContent }) {
     }
     theaterIndexRef.current = index;
     lastWorkRef.current = index;
+    setTuningWork(-1);
     setTheaterWork(index);
     setSheetWork(index);
     setActiveWork(index);
@@ -395,6 +401,7 @@ export default function Portfolio({ content }: { content: PortfolioContent }) {
       setTheaterWork(-1);
       setSheetWork(-1);
       setActiveWork(-1);
+      setTuningWork(-1);
       setTheaterLanguage(null);
       if (layoutDirtyRef.current) {
         layoutDirtyRef.current = false;
@@ -657,12 +664,20 @@ export default function Portfolio({ content }: { content: PortfolioContent }) {
   }, []);
 
   useEffect(() => {
+    setTuningWorkRef.current = setTuningWork;
+  }, []);
+
+  useEffect(() => {
     const scope = scopeRef.current;
     if (!scope) return;
     const teardown = setupChoreography({
       scope,
       onSection: setSection,
       onWork: preview,
+      onTuningWork: (index) => {
+        if (theaterIndexRef.current >= 0) return;
+        setTuningWorkRef.current((current) => (current === index ? current : index));
+      },
       lastWork: () => lastWorkRef.current,
       syncPointer: () => syncPointerRef.current?.(),
     });
@@ -739,6 +754,7 @@ export default function Portfolio({ content }: { content: PortfolioContent }) {
               content={content.works}
               email={content.contact.email}
               activeIndex={activeWork}
+              tuningIndex={tuningWork}
               theaterIndex={theaterWork}
               sheetIndex={sheetWork}
               onPreview={preview}
@@ -746,6 +762,12 @@ export default function Portfolio({ content }: { content: PortfolioContent }) {
               onClose={closeWork}
               onStep={stepWork}
             />
+            <Capabilities
+              lang={lang}
+              content={content.capabilities}
+              works={content.works.items}
+            />
+            <Method lang={lang} content={content.method} />
             <Contact lang={lang} content={content.contact} />
           </main>
         </div>

@@ -18,10 +18,18 @@ import { Img, srcSetFor } from "./Img";
 import {
   channelKey,
   createTransitionEpoch,
+  decodeImageWithTimeout,
   ownsPlaybackResult,
   videoControlCopy,
   type VideoPlaybackState,
 } from "./tv-transition";
+
+function smallCandidateFor(src: string): string {
+  const srcSet = srcSetFor(src);
+  if (!srcSet) return asset(src);
+  const first = srcSet.split(",")[0]?.trim().split(/\s+/)[0];
+  return first || asset(src);
+}
 
 export type TvWork = {
   id: string;
@@ -32,6 +40,13 @@ export type TvWork = {
   /** Poster shown before playback; falls back to `src` when omitted. */
   videoPoster?: string;
 };
+
+function targetPosterUrl(src: string): string {
+  if (typeof window !== "undefined" && window.innerWidth <= 767) {
+    return smallCandidateFor(src);
+  }
+  return asset(src);
+}
 
 type Props = {
   /** The work the page wants on screen; `null` returns to the untouched `tv.webp`. */
@@ -48,6 +63,10 @@ type Props = {
    *  Video works autoplay whenever they are the active channel; this flag
    *  only delays theater playback until the opening move has settled. */
   autoplay?: boolean;
+  /** True while a touch scroll is moving between channels before locking. */
+  tuning?: boolean;
+  /** Poster sources warmed in the background when `#works` approaches. */
+  preloadSrcs?: string[];
 };
 
 const RESTING_FILTER = "saturate(1.06) contrast(1.04) brightness(0.93)";
@@ -68,7 +87,17 @@ const RESTING_FILTER = "saturate(1.06) contrast(1.04) brightness(0.93)";
  *  - `.tv-ambient` casts a subtle, color-adaptive glow from the active project
  *    onto the inner bezel bevels and the dark night asphalt in front of the set.
  */
-export default function TvShowreel({ active, alphaSrc, frameWidth, frameHeight, label, language, autoplay = false }: Props) {
+export default function TvShowreel({
+  active,
+  alphaSrc,
+  frameWidth,
+  frameHeight,
+  label,
+  language,
+  autoplay = false,
+  tuning = false,
+  preloadSrcs,
+}: Props) {
   const rigRef = useRef<HTMLDivElement>(null);
   const ambientRef = useRef<HTMLDivElement>(null);
   const pictureRef = useRef<HTMLDivElement>(null);
@@ -83,6 +112,8 @@ export default function TvShowreel({ active, alphaSrc, frameWidth, frameHeight, 
   const shownRef = useRef<TvWork | null>(active);
   const rigActiveRef = useRef<boolean>(Boolean(active));
   const timeline = useRef<gsap.core.Timeline | null>(null);
+  const preloadedRef = useRef(false);
+  const preloadKey = preloadSrcs?.join("|") ?? "";
   const transitionEpochRef = useRef(createTransitionEpoch());
   const playbackEpochRef = useRef(createTransitionEpoch());
   const pendingChannelRef = useRef(channelKey(active?.id ?? null, Boolean(active)));
@@ -119,6 +150,36 @@ export default function TvShowreel({ active, alphaSrc, frameWidth, frameHeight, 
     ctx.putImageData(image, 0, 0);
     if (staticRef.current) staticRef.current.style.backgroundImage = `url(${tile.toDataURL("image/png")})`;
   }, []);
+
+  /** Preload and decode compact 480w posters as `#works` enters range. */
+  useEffect(() => {
+    if (!preloadKey || preloadedRef.current) return;
+    const anchor = rigRef.current?.closest("#works") ?? rigRef.current;
+    if (!anchor) return;
+    const sources = preloadKey.split("|").filter(Boolean);
+    const warm = () => {
+      if (preloadedRef.current) return;
+      preloadedRef.current = true;
+      sources.forEach((src) => {
+        void decodeImageWithTimeout(smallCandidateFor(src), 1200);
+      });
+    };
+    if (typeof window.IntersectionObserver !== "function") {
+      warm();
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          warm();
+          observer.disconnect();
+        }
+      },
+      { rootMargin: "120% 0px" }
+    );
+    observer.observe(anchor);
+    return () => observer.disconnect();
+  }, [preloadKey]);
 
   useEffect(() => {
     const nextId = active?.id ?? null;
@@ -157,6 +218,10 @@ export default function TvShowreel({ active, alphaSrc, frameWidth, frameHeight, 
 
     timeline.current?.kill();
 
+    const posterToDecode = active ? (active.videoPoster ?? active.src) : "";
+    let decodeDone = !posterToDecode;
+    let waitingForDecode = false;
+
     if (!policy.channelEffects || !rig || !ambient || !picture || !staticLayer || !roll || !line) {
       rigActiveRef.current = Boolean(active);
       commit(active);
@@ -172,6 +237,26 @@ export default function TvShowreel({ active, alphaSrc, frameWidth, frameHeight, 
 
     const tl = gsap.timeline({ defaults: { ease: "power2.out" } });
     timeline.current = tl;
+    const commitOrPause = () => {
+      if (!transitionEpochRef.current.isCurrent(token)) return;
+      if (decodeDone) {
+        commit(active);
+        return;
+      }
+      waitingForDecode = true;
+      tl.pause();
+    };
+    if (posterToDecode) {
+      void decodeImageWithTimeout(targetPosterUrl(posterToDecode), 600).then(() => {
+        decodeDone = true;
+        if (!transitionEpochRef.current.isCurrent(token)) return;
+        if (waitingForDecode) {
+          waitingForDecode = false;
+          commit(active);
+          tl.play();
+        }
+      });
+    }
     if (process.env.NODE_ENV !== "production") {
       const w = window as unknown as Record<string, unknown>;
       w.__tvTl = tl;
@@ -218,7 +303,7 @@ export default function TvShowreel({ active, alphaSrc, frameWidth, frameHeight, 
         )
         .fromTo(line, { opacity: 0, scaleX: 0.96 }, { opacity: 0.88, scaleX: 1, duration: 0.05, ease: "none" }, 0)
         .fromTo(roll, { opacity: 0, yPercent: -130 }, { opacity: 0.55, yPercent: 130, duration: 0.32, ease: "power1.in" }, 0)
-        .call(() => commit(active), undefined, 0.09)
+        .call(commitOrPause, undefined, 0.09)
         .to(picture, { opacity: 1, duration: 0.08, ease: "none" }, 0.11)
         .to(picture, { scaleY: 1, duration: 0.25, ease: "power3.out" }, 0.11)
         .to(picture, { filter: RESTING_FILTER, duration: 0.28 }, 0.13)
@@ -246,7 +331,7 @@ export default function TvShowreel({ active, alphaSrc, frameWidth, frameHeight, 
         0.1
       )
       .fromTo(roll, { yPercent: -140 }, { yPercent: 140, duration: 0.36, ease: "power1.in" }, 0.1)
-      .call(() => commit(active), undefined, 0.2)
+      .call(commitOrPause, undefined, 0.2)
       .to(picture, { scaleY: 1, duration: 0.24, ease: "power3.out" }, 0.26)
       .to(picture, { opacity: 1, duration: 0.1, ease: "none" }, 0.26)
       .to(picture, { filter: RESTING_FILTER, duration: 0.28 }, 0.28)
@@ -431,7 +516,8 @@ export default function TvShowreel({ active, alphaSrc, frameWidth, frameHeight, 
         });
     };
 
-    const delay = window.setTimeout(start, autoplay ? 380 : 120);
+    const isTouch = window.matchMedia("(hover: none), (pointer: coarse)").matches;
+    const delay = window.setTimeout(start, autoplay ? 380 : isTouch ? 400 : 120);
 
     return () => {
       cancelled = true;
@@ -447,6 +533,8 @@ export default function TvShowreel({ active, alphaSrc, frameWidth, frameHeight, 
       data-theater={autoplay ? "true" : undefined}
       data-playing={videoReady && isPlaying ? "true" : "false"}
       data-video-ready={videoReady ? "true" : "false"}
+      data-shown-id={shown?.id ?? ""}
+      data-tuning={tuning ? "true" : "false"}
       aria-hidden={!active || undefined}
     >
       {/* Subtle ambient light cast by the active screen onto the bezel & night asphalt */}
@@ -505,12 +593,13 @@ export default function TvShowreel({ active, alphaSrc, frameWidth, frameHeight, 
           ) : (
             /* eslint-disable-next-line @next/next/no-img-element */
             <img
+              key={shown?.id ?? "empty"}
               className="tv-cover"
               src={shown ? asset(shown.src) : undefined}
               srcSet={shown ? srcSetFor(shown.src) : undefined}
               sizes={shown?.src ? "(max-width: 767px) 80vw, 55vw" : undefined}
               alt={shown ? label(shown.alt) : ""}
-              loading="lazy"
+              loading="eager"
               decoding="async"
               draggable={false}
             />

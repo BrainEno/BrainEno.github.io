@@ -1,36 +1,26 @@
-# Intro portrait · pen self-portrait on the night stage
+# Intro portrait · uncropped silverpoint self-portrait on pure black
 
-`public/images/profilephoto.jpg` (1000×1400) is a processed derivative of the
-pen self-portrait supplied as `IMG_2847.jpeg` (2465×2589). The previous teal
-painting was retired: its saturated wash formed a hard rectangle on the black
-stage and the black ink sank into the dark background, so the face lost
-contrast next to the white type.
-
-## Why this source
-
-- `IMG_2847.jpeg` — original pen on paper. Highest resolution and the full
-  range of pen pressure; the only source that survives the portrait crop
-  (frame aspect ≈ 0.72) without going soft.
-- `IMG_2848.jpeg` — the same drawing as clean green lines on white. Rejected
-  as the delivery file: 1008 px wide, and the green reads as a new accent
-  colour the UI does not use.
-- `IMG_2850.jpeg` — coloured crayon on kraft paper. Rejected: warm tan paper
-  and the rust/navy blocks clash with the cool night palette, and at
-  663×966 it is too small for the frame.
+`public/images/profilephoto.jpg` (1200×1260) is a deterministic derivative of
+the uncropped green-ink-on-white self-portrait (`IMG_2848.jpeg`, 1008×1058)
+supplied directly by the author. Every hair strand and shoulder curve stays
+inside the frame so the figure floats directly on the dark stage instead of
+reading as a cropped photograph.
 
 ## Processing (deterministic, no redrawn lines)
 
-1. Estimate the paper tone with a wide Gaussian blur and derive ink coverage
-   from the local difference, so the photo's uneven lighting and the shadow
-   in the lower-right corner do not print as a grey wash.
-2. Composite the ink as a pale duotone (`#e8eef8`) over a near-black ground
-   (`#04070d`, the site's `--night`), with a faint paper-tooth grain. The
-   ground is close enough to the stage that the rotated frame's edge
-   effectively disappears; the existing `grayscale(40%)` on the mask only
-   softens the duotone slightly.
-3. Centre-crop to the frame aspect and export at 1000×1400, matching the
-   previous file's dimensions so `intro.portrait` and the manifest contract
-   are unchanged. Run `npm run images` to regenerate the WebP variants.
+1. Scale the 1008×1058 source cleanly (`lanczos3`, fit `inside`) to 1080×1134
+   and pad onto a 1200×1260 pure white canvas (60 px horizontal margin, 46 px
+   top, 80 px bottom) so outer strokes are never clipped.
+2. Convert dark-green pen strokes on white paper into luminous chalk-ivory
+   (`#eaeff8`) over pure `#000000` using perceived luminance (`(246 - lum) / 182`,
+   gamma `0.88`), mapping pure paper cleanly to exact `#000000`.
+3. Gently taper only the outermost lower shoulder tips (`y > 72%`, outer 9%
+   horizontal band) into `#000000` so the line art dissolves naturally into the
+   background.
+4. Export at 1200×1260 JPEG (quality 92, `4:4:4` chroma subsampling) and run
+   `npm run images` to regenerate the WebP variants in `public/images/opt/`.
 
-To redo it, re-run the same steps on the original photo; no line work was
-added, removed or moved.
+On the page, `.story-photo-mask` keeps a transparent background with
+`overflow: visible` and renders `.story-photo` with `object-fit: contain` and
+`mix-blend-mode: screen` (with `water={false}`), so the black ground vanishes
+completely and only the luminous ink lines drift, scale, and rotate with scroll.

@@ -2,7 +2,18 @@ import { modifiedDate } from "./modified-date";
 import { defaultContent } from "./defaults";
 import type { Language, LocalizedText, PortfolioContent } from "./types";
 
-const VARIABLE_LISTS = new Set(["intro.gallery", "works.items", "works.items[].detailImages", "works.items[].detailItems"]);
+const VARIABLE_LISTS = new Set([
+  "intro.gallery",
+  "works.items",
+  "works.items[].detailImages",
+  "works.items[].detailItems",
+  "capabilities.items",
+  "capabilities.items[].stack",
+  "capabilities.focusItems",
+  "method.specs",
+  "method.principles",
+  "method.steps",
+]);
 
 /** Item template for variable lists whose default array is empty. */
 const LIST_TEMPLATES: Record<string, Json> = {

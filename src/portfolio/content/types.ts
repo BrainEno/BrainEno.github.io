@@ -10,7 +10,7 @@
 export const LANGUAGES = ["zh", "en"] as const;
 export type Language = (typeof LANGUAGES)[number];
 
-export type SectionId = "intro" | "works" | "contact";
+export type SectionId = "intro" | "works" | "capabilities" | "method" | "contact";
 
 export type LocalizedText = { zh: string; en: string };
 
@@ -72,6 +72,40 @@ export type ScreenRect = {
   height: number;
 };
 
+export type CapabilityItem = {
+  id: string;
+  title: LocalizedText;
+  subtitle: LocalizedText;
+  summary: LocalizedText;
+  stack: string[];
+  proofLabel: LocalizedText;
+  workId?: string;
+};
+
+export type FocusItem = {
+  project: string;
+  note: LocalizedText;
+  status: LocalizedText;
+};
+
+export type MethodSpec = {
+  label: LocalizedText;
+  value: LocalizedText;
+};
+
+export type MethodPrinciple = {
+  index: string;
+  title: LocalizedText;
+  body: LocalizedText;
+};
+
+export type MethodStep = {
+  index: string;
+  title: LocalizedText;
+  detail: LocalizedText;
+  deliverable: LocalizedText;
+};
+
 export type PortfolioContent = {
   version: 2;
   identity: {
@@ -109,11 +143,33 @@ export type PortfolioContent = {
     };
     items: Work[];
   };
+  capabilities: {
+    kicker: LocalizedText;
+    heading: LocalizedText;
+    headingDisplay: string;
+    headingAccent: string;
+    lead: LocalizedText;
+    items: CapabilityItem[];
+    focusLabel: LocalizedText;
+    focusItems: FocusItem[];
+  };
+  method: {
+    kicker: LocalizedText;
+    heading: LocalizedText;
+    headingDisplay: string;
+    headingAccent: string;
+    lead: LocalizedText;
+    specs: MethodSpec[];
+    principles: MethodPrinciple[];
+    stepsLabel: LocalizedText;
+    steps: MethodStep[];
+  };
   contact: {
     phone: string;
     email: string;
     headlines: [string, string, string];
     marquee: LocalizedText;
+    availability?: LocalizedText;
     image: MediaImage;
     copyright: string;
     credit: { prefix: LocalizedText; name: string; url: string };

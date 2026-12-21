@@ -14,6 +14,10 @@ import type { SectionId } from "../content/types";
 import { motionPolicy } from "./motion-policy";
 import { createRateLimitedTask } from "./pointer-sync";
 import { marqueeBoostFromVelocity } from "./marquee-speed";
+import {
+  createMobileChannelController,
+  nearestRowIndex,
+} from "../ui/tv-transition";
 
 export const DESKTOP_QUERY = "(min-width: 768px)";
 export const MOBILE_QUERY = "(max-width: 767px)";
@@ -330,6 +334,7 @@ export type ChoreographyOptions = {
   scope: HTMLElement;
   onSection: (section: SectionId) => void;
   onWork: (index: number) => void;
+  onTuningWork?: (index: number) => void;
   lastWork: () => number;
   syncPointer?: () => void;
 };
@@ -345,7 +350,7 @@ export type ChoreographyOptions = {
  * boxes that use the variable leaves the colour at every scroll position
  * identical without touching the tree.
  */
-const HANDOFF_PAINTED = ".journey, .story-photo-mask, .rail-item, .coda-pic";
+const HANDOFF_PAINTED = ".journey, .rail-item, .coda-pic";
 
 /** `.works::before` reads `--handoff` from its own section, so the write is
  *  scoped there instead of on the page root (which restyled every descendant). */
@@ -510,17 +515,15 @@ function journeyDesktop(scope: HTMLElement, reduce: boolean, scrub: boolean | nu
     gsap.set(portrait, { x: 0, y: 0 });
   }
 
-  // The frame settles from a slight tilt to the rectangular box the grid
-  // gave it. Nothing here may reintroduce a shaped radius: the portrait is
-  // meant to read as a plain picture in a column.
+  // The uncropped line-art self-portrait floats directly in the dark stage,
+  // gently rotating and scaling into place with no photo-frame edge.
   tl
     .fromTo(
       ".story-photo-mask",
-      { rotation: 2.5, width: "76%", filter: "grayscale(40%)" },
-      { rotation: 0, width: "100%", filter: "grayscale(0%)", duration: settle, ease: "power1.inOut" },
+      { rotation: 4.5, scale: 0.86, opacity: 0.88 },
+      { rotation: 0, scale: 1.06, opacity: 1, duration: settle, ease: "power1.inOut" },
       at.settle
     )
-    .fromTo(".story-photo", { objectPosition: "50% 50%" }, { objectPosition: "50% 18%", duration: settle }, at.settle)
     .fromTo(
       ".story-credit",
       { scale: 0.01, autoAlpha: 0, rotation: 18 },
@@ -584,56 +587,102 @@ function journeyDesktop(scope: HTMLElement, reduce: boolean, scrub: boolean | nu
     lightWords(tl, ".coda-text .copy-word", at.hold2 - coda * 0.3, hold2 + coda * 0.3);
   }
 
+  const twilight = scope.querySelector<HTMLElement>(".journey-twilight");
+  const stageColor = cssColor(scope, "--stage", "#000000");
+  const skyColor = cssColor(scope, "--sky", "#001c5c");
+  const duskColor = "#010716";
+  const duskStart = at.traverse + traverse * 0.45;
+  const duskDuration = traverse * 0.55;
+  const skyDuration = Math.max(0.2, at.outro - at.coda);
+  const painted = scope.querySelectorAll(HANDOFF_PAINTED);
+  const handoff = handoffScope(scope);
+
   tl
-    // Black -> the photograph's night sky, from the gallery push to the coda.
-    // Every journey layer paints the stage colour, so the ramp is painted on
-    // each of them directly (see HANDOFF_PAINTED), and the timeline ends on
-    // exactly the colour the works stage starts with: the hand-over has no seam.
+    // Delayed two-stage night ramp: the gallery stays deep black until its
+    // final stretch, easing through obsidian-indigo before meeting `tv2.webp`'s
+    // night sky across the coda. Painting directly onto HANDOFF_PAINTED keeps
+    // style recalculation off the journey subtree.
     .fromTo(
-      scope.querySelectorAll(HANDOFF_PAINTED),
-      { backgroundColor: cssColor(scope, "--stage", "#000000") },
-      { backgroundColor: cssColor(scope, "--sky", "#001c5c"), duration: total - at.push, ease: "sine.inOut" },
-      at.push
+      painted,
+      { backgroundColor: stageColor },
+      { backgroundColor: duskColor, duration: duskDuration, ease: "power1.in" },
+      duskStart
+    )
+    .to(
+      painted,
+      { backgroundColor: skyColor, duration: skyDuration, ease: "power2.inOut" },
+      at.coda
     )
     .fromTo(
-      handoffScope(scope),
-      { "--handoff": cssColor(scope, "--stage", "#000000") },
-      {
-        "--handoff": cssColor(scope, "--sky", "#001c5c"),
-        duration: total - at.push,
-        ease: "sine.inOut",
-      },
-      at.push
+      handoff,
+      { "--handoff": stageColor },
+      { "--handoff": duskColor, duration: duskDuration, ease: "power1.in" },
+      duskStart
+    )
+    .to(
+      handoff,
+      { "--handoff": skyColor, duration: skyDuration, ease: "power2.inOut" },
+      at.coda
     );
+  if (twilight) {
+    tl.fromTo(
+      twilight,
+      { autoAlpha: 0 },
+      { autoAlpha: 0.55, duration: duskDuration, ease: "power1.in" },
+      duskStart
+    ).to(
+      twilight,
+      { autoAlpha: 1, duration: skyDuration, ease: "power2.inOut" },
+      at.coda
+    );
+  }
 }
 
 function journeyFlow(scope: HTMLElement, desktop: boolean, reduce: boolean, scrub: boolean | number, touch: boolean) {
-  // Same colour hand-over as desktop, spread over the section's own scroll.
+  // Delayed nocturnal ramp on flow/mobile layouts: keep portrait and gallery
+  // crisp black, then let the cobalt sky rise smoothly through the coda.
   const journey = scope.querySelector<HTMLElement>(".journey");
-  if (journey) {
+  const codaEl = scope.querySelector<HTMLElement>(".coda");
+  const twilight = scope.querySelector<HTMLElement>(".journey-twilight");
+  const rampTrigger = codaEl ?? journey;
+  if (rampTrigger) {
+    const start = codaEl ? "top 95%" : "top 40%";
+    const stageColor = cssColor(scope, "--stage", "#000000");
+    const skyColor = cssColor(scope, "--sky", "#001c5c");
     gsap.fromTo(
       scope.querySelectorAll(HANDOFF_PAINTED),
-      { backgroundColor: cssColor(scope, "--stage", "#000000") },
+      { backgroundColor: stageColor },
       {
-        backgroundColor: cssColor(scope, "--sky", "#001c5c"),
-        ease: "sine.inOut",
-        scrollTrigger: { trigger: journey, start: "top 40%", end: "bottom bottom", scrub },
+        backgroundColor: skyColor,
+        ease: "power2.inOut",
+        scrollTrigger: { trigger: rampTrigger, start, end: "bottom 92%", scrub },
       }
     );
     gsap.fromTo(
       handoffScope(scope),
-      { "--handoff": cssColor(scope, "--stage", "#000000") },
+      { "--handoff": stageColor },
       {
-        "--handoff": cssColor(scope, "--sky", "#001c5c"),
-        ease: "sine.inOut",
+        "--handoff": skyColor,
+        ease: "power2.inOut",
         scrollTrigger: {
-          trigger: journey,
-          start: "top 40%",
-          end: "bottom bottom",
+          trigger: rampTrigger,
+          start,
+          end: "bottom 92%",
           scrub,
         },
       }
     );
+    if (twilight) {
+      gsap.fromTo(
+        twilight,
+        { autoAlpha: 0 },
+        {
+          autoAlpha: 1,
+          ease: "power2.inOut",
+          scrollTrigger: { trigger: rampTrigger, start, end: "bottom 92%", scrub },
+        }
+      );
+    }
   }
 
   // Flow-mode one-shot entrances are registered independently in `reveals.ts`
@@ -654,6 +703,20 @@ function journeyFlow(scope: HTMLElement, desktop: boolean, reduce: boolean, scru
       }
     );
   });
+
+  const photoMask = scope.querySelector<HTMLElement>(".story-photo-mask");
+  if (photoMask && !reduce) {
+    gsap.fromTo(
+      photoMask,
+      { scale: 0.92, rotation: 3.5 },
+      {
+        scale: 1.04,
+        rotation: 0,
+        ease: "power1.inOut",
+        scrollTrigger: { trigger: photoMask, start: "top 92%", end: "bottom 25%", scrub },
+      }
+    );
+  }
 
   const rail = scope.querySelector<HTMLElement>(".rail");
   const railStage = scope.querySelector<HTMLElement>(".rail-stage");
@@ -770,11 +833,16 @@ function createMessage(section: HTMLElement, reduce: boolean) {
  * from one number (the exit progress) and measured live, so the sheet stays
  * locked to the glass on any viewport.
  */
+function diveTarget(scope: HTMLElement): HTMLElement | null {
+  return scope.querySelector<HTMLElement>("#capabilities") ?? scope.querySelector<HTMLElement>("#contact");
+}
+
 function createDive(scope: HTMLElement, section: HTMLElement) {
   const anchor = section.querySelector<HTMLElement>(".tv-anchor");
   const zoom = section.querySelector<HTMLElement>(".tv-zoom");
   const box = section.querySelector<HTMLElement>(".tv-box");
-  const contact = scope.querySelector<HTMLElement>("#contact");
+  const contact = diveTarget(scope);
+  const inner = contact?.querySelector<HTMLElement>(".cap-inner") ?? null;
   const glass = scope.querySelector<HTMLElement>(".tv-glass");
   if (!anchor || !zoom || !box || !contact) return null;
 
@@ -789,17 +857,30 @@ function createDive(scope: HTMLElement, section: HTMLElement) {
     width: pct("--screen-width", 0.1092),
     height: pct("--screen-height", 0.1198),
   };
-  // Beats of the exit, as fractions of its scroll distance.
+  // Continuous broadcast rise:
+  // 1. The camera pushes cleanly into the CRT glass (`DIVE_FROM -> DIVE_TO`)
+  //    while `#capabilities` stays at crisp 1:1 native scale and rises upward
+  //    from the lower third of the tube right from `RISE_FROM` (`0.03`), so the
+  //    screen never holds a blank white frame.
   const DIVE_FROM = 0.04;
-  const DIVE_TO = 0.93;
+  const DIVE_TO = 0.86;
+  const RISE_FROM = 0.03;
+  const RISE_TO = 0.94;
   const diveEase = gsap.parseEase("power2.inOut");
-  /** Where `#contact` comes to rest when the page ends before its top reaches the top edge. */
+  const riseEase = gsap.parseEase("power1.out");
+  /** Where the next section comes to rest when the page ends before its top reaches the top edge. */
   let landing = 0;
 
   const clearContact = () => {
     contact.style.removeProperty("transform");
     contact.style.removeProperty("transform-origin");
     contact.style.removeProperty("clip-path");
+    contact.style.removeProperty("opacity");
+    contact.style.removeProperty("visibility");
+    if (inner) {
+      inner.style.removeProperty("transform");
+      inner.style.removeProperty("opacity");
+    }
   };
   const hideGlass = () => {
     if (glass) glass.style.visibility = "hidden";
@@ -824,13 +905,14 @@ function createDive(scope: HTMLElement, section: HTMLElement) {
     const sh = a.height * screen.height;
     const s0 = Number(gsap.getProperty(box, "scaleX")) || 1;
     const r0 = Number(gsap.getProperty(box, "rotation")) || 0;
+    const padTop = inner ? parseFloat(getComputedStyle(inner).paddingTop) || 96 : 96;
     const full = coverScale(ox, oy, sw, sh, vw, vh) * 1.05;
 
-    // Camera: geometric zoom (constant perceived speed) from the lean-in to
-    // "the glass covers the viewport", straightening the lean on the way in.
+    // Camera: geometric zoom into the CRT glass, straightening any residual lean.
     const z = diveEase(gsap.utils.clamp(0, 1, (u - DIVE_FROM) / (DIVE_TO - DIVE_FROM)));
     const s = Math.pow(full / s0, z);
     const rho = -r0 * z;
+    const S = s0 * s;
     zoom.style.transform = `rotate(${rho.toFixed(4)}deg) scale(${s.toFixed(5)})`;
 
     if (u >= 1) {
@@ -840,39 +922,49 @@ function createDive(scope: HTMLElement, section: HTMLElement) {
       return;
     }
 
-    // Sheet: the same similarity transform as the set, relative to its final
-    // pose, so it lands at scale 1 exactly when the glass covers the viewport.
-    const S = s0 * s;
-    const c = S / full;
-    const angle = ((r0 + rho) * Math.PI) / 180;
-    const cos = Math.cos(angle);
-    const sin = Math.sin(angle);
-    const qx = -ox;
-    const qy = landing - oy;
-    const e = ox + c * (cos * qx - sin * qy);
-    const f = oy + c * (sin * qx + cos * qy) - contactTop;
-    contact.style.transformOrigin = "0 0";
-    contact.style.transform = `matrix(${(c * cos).toFixed(6)}, ${(c * sin).toFixed(6)}, ${(-c * sin).toFixed(6)}, ${(c * cos).toFixed(6)}, ${e.toFixed(2)}, ${f.toFixed(2)})`;
-    // Only the first screenful is on the tube, with the glass's round corners.
-    const below = Math.max(0, contactHeight - (vh - landing));
-    const rx = 0.1 * sw * full * (1 - z);
-    const ry = 0.11 * sh * full * (1 - z);
-    contact.style.clipPath = `inset(0px 0px ${below.toFixed(1)}px 0px round ${rx.toFixed(1)}px / ${ry.toFixed(1)}px)`;
-
     if (glass) {
-      // Scanlines, vignette and glare over the sheet while it is still a
-      // picture on the tube; they thin out as the camera passes the glass.
+      // Subtle scanlines, vignette and glare while passing through the glass.
       const gx = a.left + a.width * screen.left;
       const gy = a.top + a.height * screen.top;
-      const fadeIn = gsap.utils.clamp(0, 1, (u - 0.02) / 0.05);
-      const fadeOut = 1 - gsap.utils.clamp(0, 1, (z - 0.28) / 0.42);
+      const fadeIn = gsap.utils.clamp(0, 1, (u - 0.02) / 0.06);
+      const fadeOut = 1 - gsap.utils.clamp(0, 1, (z - 0.55) / 0.35);
       glass.style.visibility = "visible";
       glass.style.width = `${sw.toFixed(2)}px`;
       glass.style.height = `${sh.toFixed(2)}px`;
       glass.style.transformOrigin = `${(ox - gx).toFixed(2)}px ${(oy - gy).toFixed(2)}px`;
       glass.style.transform = `translate(${gx.toFixed(2)}px, ${gy.toFixed(2)}px) rotate(${(r0 + rho).toFixed(4)}deg) scale(${S.toFixed(5)})`;
-      glass.style.opacity = Math.min(fadeIn, fadeOut).toFixed(3);
+      glass.style.opacity = (Math.min(fadeIn, fadeOut) * 0.72).toFixed(3);
     }
+
+    if (u < RISE_FROM) {
+      contact.style.visibility = "hidden";
+      contact.style.opacity = "0";
+      contact.style.removeProperty("transform");
+      contact.style.removeProperty("clip-path");
+      return;
+    }
+
+    // Strict 1:1 native scale rising smoothly upward inside the expanding glass.
+    const sheetX = (ox - vw / 2) * (1 - z);
+    const gBottom0 = oy + (sh * s0) / 2;
+    const startSheetY = gBottom0 - sh * s0 * 0.28 - padTop;
+    const riseT = riseEase(gsap.utils.clamp(0, 1, (u - RISE_FROM) / (RISE_TO - RISE_FROM)));
+    const sheetY = startSheetY * (1 - riseT) + landing * riseT;
+    contact.style.transform = `translate3d(${sheetX.toFixed(2)}px, ${(sheetY - contactTop).toFixed(2)}px, 0)`;
+
+    const gLeft = ox - (sw * S) / 2;
+    const gRight = ox + (sw * S) / 2;
+    const gTop = oy - (sh * S) / 2;
+    const gBottom = oy + (sh * S) / 2;
+    const top = Math.max(0, gTop - sheetY);
+    const left = Math.max(0, gLeft - sheetX);
+    const right = Math.max(0, sheetX + vw - gRight);
+    const bottom = Math.max(0, sheetY + contactHeight - gBottom);
+    const rx = 0.1 * sw * S * (1 - z);
+    const ry = 0.11 * sh * S * (1 - z);
+    contact.style.clipPath = `inset(${top.toFixed(1)}px ${right.toFixed(1)}px ${bottom.toFixed(1)}px ${left.toFixed(1)}px round ${rx.toFixed(1)}px / ${ry.toFixed(1)}px)`;
+    contact.style.visibility = "visible";
+    contact.style.opacity = gsap.utils.clamp(0, 1, (u - RISE_FROM) / 0.06).toFixed(3);
   };
 
   return {
@@ -889,9 +981,10 @@ function createDive(scope: HTMLElement, section: HTMLElement) {
   };
 }
 
-function television(scope: HTMLElement, opts: ChoreographyOptions, desktop: boolean, reduce: boolean) {
+function television(scope: HTMLElement, opts: ChoreographyOptions, desktop: boolean, touch: boolean, reduce: boolean) {
   const section = scope.querySelector<HTMLElement>("#works");
   if (!section) return;
+  const stageEl = section.querySelector<HTMLElement>(".tv-stage");
   const hoverCapable = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
   let phase: TvPhase = "rows";
   const setPhase = (next: TvPhase) => {
@@ -916,6 +1009,7 @@ function television(scope: HTMLElement, opts: ChoreographyOptions, desktop: bool
         if (disposed) return;
         const best = [...visibility.entries()].sort((a, b) => b[1] - a[1])[0];
         const index = best && best[1] > 0 ? Number(best[0].dataset.workIndex) : -1;
+        opts.onTuningWork?.(-1);
         opts.onWork(Number.isInteger(index) ? index : -1);
       };
       observer = new IntersectionObserver(
@@ -933,6 +1027,7 @@ function television(scope: HTMLElement, opts: ChoreographyOptions, desktop: bool
     return () => {
       disposed = true;
       observer?.disconnect();
+      opts.onTuningWork?.(-1);
       if (section.dataset.tvPhase === "rows") delete section.dataset.tvPhase;
     };
   }
@@ -947,12 +1042,14 @@ function television(scope: HTMLElement, opts: ChoreographyOptions, desktop: bool
       }, 100)
     : null;
 
-  // The set stays in frame until the contact sheet has fully risen over it —
+  // The set stays in frame until `#capabilities` has risen over it —
   // through the message and the whole dive into the glass.
+  const portalTarget = diveTarget(scope);
+  const portalSelector = portalTarget?.id ? `#${portalTarget.id}` : "#contact";
   ScrollTrigger.create({
     trigger: ".tv-stage",
     start: "top top",
-    endTrigger: "#contact",
+    endTrigger: portalSelector,
     end: "clamp(top top)",
     pin: true,
     pinType: pinType(),
@@ -969,9 +1066,9 @@ function television(scope: HTMLElement, opts: ChoreographyOptions, desktop: bool
       defaults: { ease: "none" },
       scrollTrigger: { trigger: ".tv-stage", start: "top bottom", end: "top top", scrub: 0.4 },
     })
-    .fromTo(".tv-tune", { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.28 }, 0.1)
-    .to(".tv-tune", { autoAlpha: 0, duration: 0.28, ease: "power2.in" }, 0.68)
-    .fromTo(".tv-anchor", { scale: 1.06, transformOrigin: "50% 0%" }, { scale: 1, duration: 1, ease: "power2.out" }, 0);
+    .fromTo(".tv-tune", { autoAlpha: 0 }, { autoAlpha: 0.72, duration: 0.24 }, 0.1)
+    .to(".tv-tune", { autoAlpha: 0, duration: 0.24, ease: "power2.in" }, 0.68)
+    .fromTo(".tv-anchor", { scale: 1.03, transformOrigin: "50% 54%" }, { scale: 1, duration: 1, ease: "power2.out" }, 0);
 
   // The index's reading light follows the list onto the photograph.
   gsap.fromTo(
@@ -980,7 +1077,7 @@ function television(scope: HTMLElement, opts: ChoreographyOptions, desktop: bool
     {
       autoAlpha: 1,
       ease: "none",
-      scrollTrigger: { trigger: ".works-list", start: "top bottom", end: "top 45%", scrub: true },
+      scrollTrigger: { trigger: ".works-list", start: "top bottom", end: "top 45%", scrub: touch ? INTRO_TOUCH_SCRUB : true },
     }
   );
 
@@ -991,45 +1088,127 @@ function television(scope: HTMLElement, opts: ChoreographyOptions, desktop: bool
       yPercent: -12,
       autoAlpha: 0,
       ease: "none",
-      scrollTrigger: { trigger: section, start: "top 85%", end: "top 35%", scrub: true },
+      scrollTrigger: { trigger: section, start: "top 85%", end: "top 35%", scrub: touch ? INTRO_TOUCH_SCRUB : true },
     });
   }
 
-  gsap.utils.toArray<HTMLElement>(".work-row").forEach((row, index) => {
-    // On fine-pointer devices the TV stays on the untouched `tv.webp` until the
-    // cursor dot actually hovers a `.work-row`; touch devices have no cursor,
-    // so rows preview as they cross the reading band and return to `tv.webp`
-    // once the last row finishes scrolling.
-    if (!hoverCapable) {
+  const rows = gsap.utils.toArray<HTMLElement>(".work-row", section);
+  let guideRaf = 0;
+  const mobileChannel = !hoverCapable
+    ? createMobileChannelController(
+        {
+          onTarget: (index) => {
+            if (phase === "rows") opts.onTuningWork?.(index);
+          },
+          onLock: (index) => {
+            opts.onTuningWork?.(-1);
+            opts.onWork(index);
+          },
+        },
+        85
+      )
+    : null;
+
+  const evaluateMobileGuide = (lockImmediately = false) => {
+    if (!mobileChannel || !stageEl || rows.length === 0) return;
+    if (phase !== "rows") return;
+    // Batched reads before any writes.
+    const stageRect = stageEl.getBoundingClientRect();
+    const rowRects = rows.map((row) => row.getBoundingClientRect());
+    const tunerY = stageRect.top + stageRect.height * 0.42;
+    const index = nearestRowIndex(tunerY, rowRects);
+
+    if (lockImmediately) mobileChannel.lockNow(index);
+    else mobileChannel.update(index);
+  };
+
+  const queueMobileGuide = () => {
+    if (!mobileChannel || guideRaf) return;
+    guideRaf = window.requestAnimationFrame(() => {
+      guideRaf = 0;
+      evaluateMobileGuide(false);
+    });
+  };
+
+  const onMobileScrollEnd = () => {
+    if (!mobileChannel || phase !== "rows") return;
+    if (guideRaf) {
+      window.cancelAnimationFrame(guideRaf);
+      guideRaf = 0;
+    }
+    evaluateMobileGuide(true);
+  };
+
+  if (mobileChannel) {
+    ScrollTrigger.addEventListener("scrollEnd", onMobileScrollEnd);
+    ScrollTrigger.create({
+      trigger: ".work-rows",
+      start: "top 85%",
+      end: "bottom 40%",
+      onEnter: queueMobileGuide,
+      onEnterBack: queueMobileGuide,
+      onUpdate: queueMobileGuide,
+      onRefresh: () => evaluateMobileGuide(true),
+      onLeave: () => {
+        if (guideRaf) {
+          window.cancelAnimationFrame(guideRaf);
+          guideRaf = 0;
+        }
+        mobileChannel.lockNow(-1);
+      },
+      onLeaveBack: () => {
+        if (guideRaf) {
+          window.cancelAnimationFrame(guideRaf);
+          guideRaf = 0;
+        }
+        mobileChannel.lockNow(-1);
+      },
+    });
+
+    if (!desktop && !reduce && rows.length > 1) {
+      let snapPoints = rows.map((_, i) => i / (rows.length - 1));
+      const tunerOffset = () => Math.round((stageEl?.clientHeight || window.innerHeight) * 0.42);
+      const measureSnapPoints = () => {
+        const centers = rows.map((row) => row.offsetTop + row.offsetHeight / 2);
+        const first = centers[0];
+        const span = centers[centers.length - 1] - first;
+        if (span > 0) snapPoints = centers.map((center) => (center - first) / span);
+      };
+      measureSnapPoints();
       ScrollTrigger.create({
-        trigger: row,
-        start: "top 62%",
-        end: "bottom 62%",
-        onToggle: (self) => {
-          if (self.isActive && phase === "rows") opts.onWork(index);
+        trigger: rows[0],
+        start: () => `center ${tunerOffset()}px`,
+        endTrigger: rows[rows.length - 1],
+        end: () => `center ${tunerOffset()}px`,
+        onRefresh: measureSnapPoints,
+        snap: {
+          snapTo: (value: number) => gsap.utils.snap(snapPoints, value),
+          duration: { min: 0.16, max: 0.36 },
+          delay: 0.08,
+          ease: "power2.out",
         },
       });
     }
-  });
+  } else {
+    ScrollTrigger.create({
+      trigger: ".work-rows",
+      start: "top bottom",
+      end: "bottom top",
+      onUpdate: () => {
+        if (hoverCapable && phase === "rows") scrollPointerSync?.request();
+      },
+      onLeave: () => {
+        scrollPointerSync?.cancel();
+        opts.onWork(-1);
+      },
+      onLeaveBack: () => {
+        scrollPointerSync?.cancel();
+        opts.onWork(-1);
+      },
+    });
+  }
 
-  ScrollTrigger.create({
-    trigger: ".work-rows",
-    start: hoverCapable ? "top bottom" : "top 62%",
-    end: hoverCapable ? "bottom top" : "bottom 62%",
-    onUpdate: () => {
-      if (hoverCapable && phase === "rows") scrollPointerSync?.request();
-    },
-    onLeave: () => {
-      scrollPointerSync?.cancel();
-      opts.onWork(-1);
-    },
-    onLeaveBack: () => {
-      scrollPointerSync?.cancel();
-      opts.onWork(-1);
-    },
-  });
-
-  const lean = desktop ? 2.4 : 2;
+  const lean = desktop ? 2.4 : 1.18;
   const phoneTl = gsap.timeline({
     defaults: { ease: "none" },
     scrollTrigger: {
@@ -1041,10 +1220,14 @@ function television(scope: HTMLElement, opts: ChoreographyOptions, desktop: bool
       invalidateOnRefresh: true,
       onEnter: () => {
         setPhase("phone");
+        mobileChannel?.lockNow(-1);
+        opts.onTuningWork?.(-1);
         opts.onWork(-1);
       },
       onEnterBack: () => {
         setPhase("phone");
+        mobileChannel?.lockNow(-1);
+        opts.onTuningWork?.(-1);
         opts.onWork(-1);
       },
       onLeaveBack: () => {
@@ -1052,7 +1235,11 @@ function television(scope: HTMLElement, opts: ChoreographyOptions, desktop: bool
         if (hoverCapable) {
           scrollPointerSync?.cancel();
           opts.syncPointer?.();
-        } else opts.onWork(opts.lastWork());
+        } else if (mobileChannel) {
+          evaluateMobileGuide(true);
+        } else {
+          opts.onWork(opts.lastWork());
+        }
       },
     },
   });
@@ -1065,28 +1252,28 @@ function television(scope: HTMLElement, opts: ChoreographyOptions, desktop: bool
   phoneTl
     .to(".tv-anchor", { y: () => screenLift(section), duration: 0.52, ease: "sine.inOut" }, 0)
     .to(".tv-box", { scale: lean, rotation: -1.5, duration: 0.52, ease: "sine.inOut" }, 0)
-    .fromTo(".tv-scrim, .tv-seam", { autoAlpha: 1 }, { autoAlpha: 0, duration: 0.24, immediateRender: false }, 0)
-    .to(".tv-box", { scale: lean * 1.05, rotation: -1.8, duration: 0.48 }, 0.52);
+    .fromTo(".tv-scrim, .tv-seam", { autoAlpha: 1 }, { autoAlpha: 0, duration: 0.22, immediateRender: false }, 0)
+    .to(".tv-box", { scale: lean * 1.05, rotation: 0, duration: 0.48 }, 0.52);
 
   const message = createMessage(section, reduce);
   if (message) {
     ScrollTrigger.create({
       trigger: ".tv-phone-spacer",
       start: desktop ? "top 45%" : "top 48%",
-      endTrigger: "#contact",
+      endTrigger: portalSelector,
       end: "bottom bottom",
       onEnter: message.on,
       onLeaveBack: message.off,
     });
   }
 
-  // Exit: the dive through the glass. It runs while `#contact` rises from the
-  // bottom edge to the top (no spacer of its own), and lands on the sheet.
+  // Exit: the dive through the glass. It runs while `#capabilities` rises from
+  // the bottom edge to the top (no spacer of its own), and lands on the sheet.
   const dive = reduce ? null : createDive(scope, section);
   const exitTl = gsap.timeline({
     defaults: { ease: "none" },
     scrollTrigger: {
-      trigger: "#contact",
+      trigger: portalSelector,
       start: "top bottom",
       end: "clamp(top top)",
       scrub: true,
@@ -1098,20 +1285,31 @@ function television(scope: HTMLElement, opts: ChoreographyOptions, desktop: bool
   });
 
   if (dive) {
-    // 1. The set changes channel: a burst of snow, then the white contact page
-    //    is on the tube (the sheet itself, mapped into the glass by `dive`).
-    // 2. The camera dives until the glass covers the viewport; the sheet grows
-    //    with it and lands at scale 1 — the hand-over has no seam to hide.
+    // 1. Broadcast switch: a short burst of static snow and white phosphor
+    //    bloom turn the tube into pure white light (no shrunken page inside).
+    // 2. The camera pushes cleanly through the glowing glass; once it fills the
+    //    viewport, `#capabilities` reveals at strict native 1:1 scale.
     const progress = { u: 0 };
     exitTl
       .fromTo(
         ".tv-msg-static",
         { autoAlpha: 0 },
-        { keyframes: { autoAlpha: [0, 0.95, 0.75, 0] }, duration: 0.07 },
+        { keyframes: { autoAlpha: [0, 0.95, 0.72, 0] }, duration: 0.08 },
         0
       )
-      .fromTo(".tv-msg-portal", { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.03 }, 0.028)
-      .fromTo(dive.contact, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.035 }, 0.028)
+      .fromTo(
+        ".tv-msg-rig",
+        { autoAlpha: 1 },
+        { autoAlpha: 0, duration: 0.04, immediateRender: false },
+        0.01
+      )
+      .fromTo(
+        ".tv-msg-flash",
+        { autoAlpha: 0 },
+        { keyframes: { autoAlpha: [0, 1, 0.45, 0] }, duration: 0.08 },
+        0.02
+      )
+      .fromTo(".tv-msg-portal", { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.035 }, 0.025)
       .fromTo(progress, { u: 0 }, { u: 1, duration: 1, onUpdate: () => dive.render(progress.u) }, 0);
   }
 
@@ -1124,9 +1322,15 @@ function television(scope: HTMLElement, opts: ChoreographyOptions, desktop: bool
     const y = phone.scroll();
     setPhase(y < phone.start ? "rows" : y < exit.start ? "phone" : "exit");
   };
-  ScrollTrigger.create({ trigger: section, start: "top bottom", endTrigger: "#contact", end: "bottom top", onUpdate: syncPhase, onRefresh: syncPhase });
+  ScrollTrigger.create({ trigger: section, start: "top bottom", endTrigger: portalSelector, end: "bottom top", onUpdate: syncPhase, onRefresh: syncPhase });
 
   return () => {
+    if (guideRaf) window.cancelAnimationFrame(guideRaf);
+    if (mobileChannel) {
+      ScrollTrigger.removeEventListener("scrollEnd", onMobileScrollEnd);
+      mobileChannel.dispose();
+    }
+    opts.onTuningWork?.(-1);
     scrollPointerSync?.dispose();
     message?.kill();
     dive?.reset();
@@ -1219,6 +1423,27 @@ function contact(scope: HTMLElement, desktop: boolean, reduce: boolean) {
   };
 }
 
+function methodVelvet(scope: HTMLElement, desktop: boolean, reduce: boolean) {
+  if (reduce || !desktop) return;
+  const section = scope.querySelector<HTMLElement>("#method");
+  const pleats = section?.querySelector<HTMLElement>(".method-velvet");
+  if (!section || !pleats) return;
+  gsap.fromTo(
+    pleats,
+    { xPercent: -2.5 },
+    {
+      xPercent: 2.5,
+      ease: "none",
+      scrollTrigger: {
+        trigger: section,
+        start: "top bottom",
+        end: "bottom top",
+        scrub: 0.6,
+      },
+    }
+  );
+}
+
 function sectionTracking(opts: ChoreographyOptions) {
   ScrollTrigger.create({
     trigger: "#works",
@@ -1226,11 +1451,27 @@ function sectionTracking(opts: ChoreographyOptions) {
     onEnter: () => opts.onSection("works"),
     onLeaveBack: () => opts.onSection("intro"),
   });
+  if (document.getElementById("capabilities")) {
+    ScrollTrigger.create({
+      trigger: "#capabilities",
+      start: "top 55%",
+      onEnter: () => opts.onSection("capabilities"),
+      onLeaveBack: () => opts.onSection("works"),
+    });
+  }
+  if (document.getElementById("method")) {
+    ScrollTrigger.create({
+      trigger: "#method",
+      start: "top 55%",
+      onEnter: () => opts.onSection("method"),
+      onLeaveBack: () => opts.onSection(document.getElementById("capabilities") ? "capabilities" : "works"),
+    });
+  }
   ScrollTrigger.create({
     trigger: "#contact",
     start: "top 55%",
     onEnter: () => opts.onSection("contact"),
-    onLeaveBack: () => opts.onSection("works"),
+    onLeaveBack: () => opts.onSection(document.getElementById("method") ? "method" : "works"),
   });
 }
 
@@ -1275,7 +1516,8 @@ export function setupChoreography(opts: ChoreographyOptions) {
         if (journeyPinned) journeyDesktop(scope, false, introScrub);
         else journeyFlow(scope, desktop, false, introScrub, touch);
       }
-      const tvCleanup = television(scope, opts, desktop, reduce);
+      const tvCleanup = television(scope, opts, desktop, touch, reduce);
+      methodVelvet(scope, desktop, !policy.scrollTransforms);
       const contactCleanup = contact(scope, desktop, !policy.ambientLoops);
       sectionTracking(opts);
       // The dive writes matrices straight to the DOM (not through tweens), so

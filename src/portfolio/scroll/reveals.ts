@@ -130,6 +130,24 @@ function setupWorkRowReveals(scope: HTMLElement, memory: RevealMemory) {
   }
 }
 
+function setupEditorialReveals(scope: HTMLElement, memory: RevealMemory) {
+  const targets = Array.from(scope.querySelectorAll<HTMLElement>(".method-principle, .method-step"));
+  for (const el of targets) {
+    playOnce(
+      memory,
+      el,
+      () => gsap.from(el, {
+        y: 22,
+        autoAlpha: 0,
+        duration: 0.78,
+        ease: "expo.out",
+        scrollTrigger: { trigger: el, start: "top 90%" },
+      }),
+      () => settleVisible([el])
+    );
+  }
+}
+
 function setupContactReveal(scope: HTMLElement, memory: RevealMemory) {
   const trigger = scope.querySelector<HTMLElement>(".contact-cta");
   if (!trigger) return;
@@ -172,6 +190,7 @@ export function setupReveals(scope: HTMLElement) {
     const { reduce } = context.conditions as { reduce: boolean };
     if (reduce) return;
     setupWorkRowReveals(scope, memory);
+    setupEditorialReveals(scope, memory);
     setupContactReveal(scope, memory);
   });
 

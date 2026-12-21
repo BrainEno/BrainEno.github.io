@@ -32,6 +32,8 @@ export const KNOWN_TOP_LEVEL_KEYS = [
   "hero",
   "intro",
   "works",
+  "capabilities",
+  "method",
   "contact",
   "theme",
 ] as const;

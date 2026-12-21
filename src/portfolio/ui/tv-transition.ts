@@ -93,3 +93,172 @@ export function videoControlCopy(
       return { label: `${title} video unavailable`, announcement: `${title} is unavailable; showing the still preview.` };
   }
 }
+
+export type RowRect = { top: number; bottom: number };
+
+/**
+ * Resolve the work row whose vertical centre is closest to the mobile tuner
+ * line. Returns `-1` when there are no rows, when `tunerY` is not finite, or
+ * when the tuner sits outside the list bounds (plus `edgePad`).
+ */
+export function nearestRowIndex(
+  tunerY: number,
+  rowRects: ReadonlyArray<RowRect>,
+  edgePad = 48
+): number {
+  if (rowRects.length === 0 || !Number.isFinite(tunerY)) return -1;
+  const first = rowRects[0];
+  const last = rowRects[rowRects.length - 1];
+  if (tunerY < first.top - edgePad || tunerY > last.bottom + edgePad) return -1;
+
+  let bestIndex = 0;
+  let bestDistance = Number.POSITIVE_INFINITY;
+  for (let i = 0; i < rowRects.length; i += 1) {
+    const rect = rowRects[i];
+    const center = (rect.top + rect.bottom) / 2;
+    const distance = Math.abs(center - tunerY);
+    if (distance < bestDistance) {
+      bestDistance = distance;
+      bestIndex = i;
+    }
+  }
+  return bestIndex;
+}
+
+/**
+ * Smoothly fade out rows as they climb into the upper TV area on mobile and
+ * disable pointer interaction before they can intercept taps on the glass.
+ */
+export function guideRowVisibility(
+  rect: RowRect,
+  guideTop: number,
+  fadeBand = 56
+): { opacity: number; interactive: boolean } {
+  const cutoff = guideTop + 8;
+  if (rect.bottom <= cutoff) return { opacity: 0, interactive: false };
+  if (fadeBand <= 0 || rect.top >= guideTop + fadeBand) return { opacity: 1, interactive: true };
+
+  const raw = (rect.bottom - cutoff) / fadeBand;
+  const t = Math.max(0, Math.min(1, raw));
+  const opacity = t * t * (3 - 2 * t);
+  return { opacity, interactive: opacity > 0.35 };
+}
+
+export type TimerHost = {
+  setTimeout: (callback: () => void, delay: number) => ReturnType<typeof setTimeout>;
+  clearTimeout: (handle: ReturnType<typeof setTimeout>) => void;
+};
+
+export type MobileChannelController = Readonly<{
+  update: (index: number) => void;
+  lockNow: (index: number) => void;
+  dispose: () => void;
+  state: () => { targetIndex: number; lockedIndex: number; disposed: boolean };
+}>;
+
+const defaultTimerHost: TimerHost = {
+  setTimeout: (callback, delay) => globalThis.setTimeout(callback, delay),
+  clearTimeout: (handle) => globalThis.clearTimeout(handle),
+};
+
+/**
+ * Two-stage mobile channel controller: `targetIndex` updates immediately so
+ * the OSD and tuner rail stay locked to the finger, while `lockedIndex` only
+ * commits after the scroll settles (or immediately on tap / `scrollEnd`).
+ */
+export function createMobileChannelController(
+  callbacks: { onTarget: (index: number) => void; onLock: (index: number) => void },
+  settleMs = 95,
+  host: TimerHost = defaultTimerHost
+): MobileChannelController {
+  let targetIndex = -1;
+  let lockedIndex = -1;
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  let disposed = false;
+
+  const clearPending = () => {
+    if (timer === null) return;
+    host.clearTimeout(timer);
+    timer = null;
+  };
+
+  return Object.freeze({
+    update(index: number) {
+      if (disposed || index === targetIndex) return;
+      targetIndex = index;
+      callbacks.onTarget(index);
+      clearPending();
+      if (index < 0) {
+        if (lockedIndex !== -1) {
+          lockedIndex = -1;
+          callbacks.onLock(-1);
+        }
+        return;
+      }
+      timer = host.setTimeout(() => {
+        timer = null;
+        if (disposed || targetIndex < 0) return;
+        if (lockedIndex !== targetIndex) {
+          lockedIndex = targetIndex;
+          callbacks.onLock(targetIndex);
+        }
+      }, settleMs);
+    },
+    lockNow(index: number) {
+      if (disposed) return;
+      clearPending();
+      const targetChanged = targetIndex !== index;
+      const lockChanged = lockedIndex !== index;
+      targetIndex = index;
+      lockedIndex = index;
+      if (targetChanged) callbacks.onTarget(index);
+      if (lockChanged) callbacks.onLock(index);
+    },
+    dispose() {
+      if (disposed) return;
+      disposed = true;
+      clearPending();
+    },
+    state: () => ({ targetIndex, lockedIndex, disposed }),
+  });
+}
+
+const decodedImageCache = new Map<string, Promise<void>>();
+
+/**
+ * Decode an image URL into the browser's cache once, bounded by `timeoutMs` so
+ * a stalled network request can never deadlock a channel change.
+ */
+export function decodeImageWithTimeout(src: string, timeoutMs = 600): Promise<void> {
+  if (!src || typeof Image === "undefined") return Promise.resolve();
+  const cached = decodedImageCache.get(src);
+  if (cached) return cached;
+
+  const decodePromise = new Promise<void>((resolve) => {
+    const img = new Image();
+    let settled = false;
+    const finish = () => {
+      if (settled) return;
+      settled = true;
+      globalThis.clearTimeout(timer);
+      resolve();
+    };
+    const timer = globalThis.setTimeout(finish, timeoutMs);
+    img.decoding = "async";
+    img.addEventListener("load", () => {
+      if (typeof img.decode === "function") {
+        void img.decode().catch(() => undefined).finally(finish);
+      } else {
+        finish();
+      }
+    }, { once: true });
+    img.addEventListener("error", finish, { once: true });
+    img.src = src;
+    if (img.complete && typeof img.decode === "function") {
+      void img.decode().catch(() => undefined).finally(finish);
+    }
+  });
+
+  decodedImageCache.set(src, decodePromise);
+  return decodePromise;
+}
