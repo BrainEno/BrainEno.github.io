@@ -407,18 +407,19 @@ function journeyDesktop(scope: HTMLElement, reduce: boolean, scrub: boolean | nu
   const vh = () => window.innerHeight;
   const railWidth = () => rail.scrollWidth;
 
-  // The pre-pin flight below owns the portrait's x/y and has already landed
-  // it on the grid when the pin starts. This beat now only settles the mask:
-  // widen, un-tilt and de-grey while the biography prepares to enter.
-  const settle = 0.85;
-  const approach = 0.7;
+  // The pre-pin flight below moves, rotates, and scales the portrait into the
+  // grid as Hero exits. When the pin starts, the final micro-settle and the
+  // right-hand biography entrance run *together* from t = 0 so the right half
+  // of the stage is never left blank black while the portrait settles.
+  const settle = 0.35;
+  const approach = 0.65;
   const hold1 = dwell(scope.querySelector(".story-copy-inner"), 0.75, 1.4);
   const push = 1;
   const traverse = Math.max(0.6, ((railWidth() - vw() * 0.68) / vh()) * 0.8);
   const coda = 1;
   const hold2 = dwell(scope.querySelector(".coda-text"), 0.5, 1.1);
   const outro = 0.3;
-  const total = settle + approach + hold1 + push + traverse + coda + hold2 + outro;
+  const total = approach + hold1 + push + traverse + coda + hold2 + outro;
 
   const tl = gsap.timeline({
     defaults: { ease: "none" },
@@ -437,12 +438,12 @@ function journeyDesktop(scope: HTMLElement, reduce: boolean, scrub: boolean | nu
 
   const at = {
     settle: 0,
-    approach: settle,
-    hold1: settle + approach,
-    push: settle + approach + hold1,
-    traverse: settle + approach + hold1 + push,
-    coda: settle + approach + hold1 + push + traverse,
-    hold2: settle + approach + hold1 + push + traverse + coda,
+    approach: 0,
+    hold1: approach,
+    push: approach + hold1,
+    traverse: approach + hold1 + push,
+    coda: approach + hold1 + push + traverse,
+    hold2: approach + hold1 + push + traverse + coda,
     outro: total - outro,
   };
 
@@ -452,22 +453,16 @@ function journeyDesktop(scope: HTMLElement, reduce: boolean, scrub: boolean | nu
    * This trigger covers the whole pre-pin interval:
    *   journey.top: 100vh -> 0
    *
-   * At its first frame the portrait is composed at approximately:
-   *   viewport x = 19vw
-   *   viewport y = 7vh
-   * which is the high editorial position marked in the reference screenshot.
-   *
-   * `portrait.offsetTop/offsetLeft` are the natural grid position. Deriving the
-   * compensation from them keeps the path correct if the gutter, grid or 18vh
-   * landing changes later; do not replace these measurements with a hard-coded
-   * pixel translation.
-   *
-   * The middle keyframe bows slightly left and puts the portrait at about 11vh
-   * when the Journey top is at 48vh. The last keyframe ends at x=0/y=0 exactly
-   * when the pinned timeline starts, so there is no transform hand-off jump.
+   * Because ScrollTrigger measures `stage` (and its pin-spacer) directly,
+   * `start: "top bottom"` always corresponds to `journey.top === 100vh` on
+   * every viewport size. At progress = 0 the portrait box top sits at 6vh
+   * (high and balanced beneath the Hero headline), then glides, rotates
+   * (10deg -> 1.5deg), and scales (0.80 -> 1.02) continuously until x=0/y=0
+   * at pin start.
    */
   const portraitNaturalTop = () => portrait.offsetTop;
-  const portraitStartX = () => Math.max(0, vw() * 0.19 - portrait.offsetLeft);
+  const portraitStartX = () => vw() * 0.085 - portrait.offsetLeft;
+  const portraitMask = portrait.querySelector<HTMLElement>(".story-photo-mask");
 
   if (!reduce) {
     const portraitFlight = gsap.timeline({
@@ -486,14 +481,14 @@ function journeyDesktop(scope: HTMLElement, reduce: boolean, scrub: boolean | nu
         portrait,
         {
           x: () => portraitStartX(),
-          // journey top = 100vh; desired portrait top = 7vh.
-          y: () => vh() * 0.07 - vh() - portraitNaturalTop(),
+          // journey top = 100vh; desired portrait box top = 6vh.
+          y: () => vh() * 0.06 - vh() - portraitNaturalTop(),
         },
         {
-          x: () => portraitStartX() * 0.68,
-          // At 52% progress journey top = 48vh; desired portrait top = 11vh.
-          y: () => vh() * 0.11 - vh() * 0.48 - portraitNaturalTop(),
-          duration: 0.52,
+          x: () => portraitStartX() * 0.45,
+          // At 50% progress journey top = 50vh; desired portrait box top = 12vh.
+          y: () => vh() * 0.12 - vh() * 0.5 - portraitNaturalTop(),
+          duration: 0.5,
           immediateRender: true,
         },
         0
@@ -503,43 +498,54 @@ function journeyDesktop(scope: HTMLElement, reduce: boolean, scrub: boolean | nu
         {
           x: 0,
           y: 0,
-          duration: 0.48,
+          duration: 0.5,
         },
-        0.52
+        0.5
       );
+
+    // Rotate and gently scale the portrait continuously across the whole
+    // Hero -> Journey flight so motion feels alive rather than static.
+    if (portraitMask) {
+      portraitFlight.fromTo(
+        portraitMask,
+        { rotation: 10, scale: 0.8, opacity: 0.88 },
+        { rotation: 1.5, scale: 1.02, opacity: 0.98, duration: 1, immediateRender: true },
+        0
+      );
+    }
   } else {
     /*
      * Reduced motion gets the readable final composition without a large
      * viewport-crossing flight. Other existing static layouts remain intact.
      */
     gsap.set(portrait, { x: 0, y: 0 });
+    if (portraitMask) gsap.set(portraitMask, { rotation: 0, scale: 1, opacity: 1 });
   }
 
-  // The uncropped line-art self-portrait floats directly in the dark stage,
-  // gently rotating and scaling into place with no photo-frame edge.
+  // Continue seamlessly from the pre-pin flight into the settled composition
+  // while the biography copy slides in immediately on the right.
   tl
-    .fromTo(
+    .to(
       ".story-photo-mask",
-      { rotation: 4.5, scale: 0.86, opacity: 0.88 },
-      { rotation: 0, scale: 1.06, opacity: 1, duration: settle, ease: "power1.inOut" },
+      { rotation: 0, scale: 1.06, opacity: 1, duration: settle, ease: "power1.out", immediateRender: false },
       at.settle
     )
     .fromTo(
       ".story-credit",
       { scale: 0.01, autoAlpha: 0, rotation: 18 },
-      { scale: 1, autoAlpha: 1, rotation: 0, duration: 0.3, ease: "back.out(2)" },
-      at.settle + 0.5
+      { scale: 1, autoAlpha: 1, rotation: 0, duration: 0.28, ease: "back.out(2)" },
+      at.approach + 0.28
     )
-    // The copy already sits in columns 7–12; it simply slides into its own
-    // column from beyond the right edge, so no per-language offset is guessed.
+    // The copy already sits in columns 7–12; it slides in immediately as the
+    // pin engages so the right side of the viewport is never left blank.
     .fromTo(
       ".story-copy",
       { x: () => vw() },
       { x: 0, duration: approach, ease: "power2.out", immediateRender: false },
       at.approach
     )
-    .fromTo(".copy-lead", { autoAlpha: 0, y: 24 }, { autoAlpha: 1, y: 0, duration: approach * 0.6, ease: "power2.out" }, at.approach + approach * 0.2)
-    .fromTo(".copy-body", { autoAlpha: 0, y: 24 }, { autoAlpha: 1, y: 0, duration: approach * 0.6, ease: "power2.out" }, at.approach + approach * 0.4)
+    .fromTo(".copy-lead", { autoAlpha: 0, y: 24 }, { autoAlpha: 1, y: 0, duration: approach * 0.58, ease: "power2.out" }, at.approach + 0.08)
+    .fromTo(".copy-body", { autoAlpha: 0, y: 24 }, { autoAlpha: 1, y: 0, duration: approach * 0.58, ease: "power2.out" }, at.approach + 0.22)
     .to(".story-layer", { x: () => -vw() * 1.08, duration: push, ease: "power1.inOut" }, at.push)
     // Soft parallax: the portrait lingers a touch behind the copy as both leave.
     .fromTo(".story-photo-box", { xPercent: 0 }, { xPercent: 12, duration: push, ease: "power1.in" }, at.push)
