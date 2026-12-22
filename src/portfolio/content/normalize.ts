@@ -8,6 +8,7 @@ const VARIABLE_LISTS = new Set([
   "works.items[].detailImages",
   "works.items[].detailItems",
   "capabilities.items",
+  "capabilities.items[].deliverables",
   "capabilities.items[].stack",
   "capabilities.focusItems",
   "method.specs",
