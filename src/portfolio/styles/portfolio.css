@@ -591,7 +591,6 @@ html:not(.js) .preloader-flood {
   height: 150%;
   object-fit: cover;
   mix-blend-mode: difference;
-  will-change: transform;
 }
 
 .hero-bar-1 .hero-bar-image { object-position: 47%; }
@@ -638,7 +637,6 @@ html:not(.js) .preloader-flood {
   max-width: none;
   object-fit: cover;
   object-position: 50% 12%;
-  will-change: transform;
 }
 
 /* Pointer ripple overlay (`ui/WaterHover.tsx`) ----------------------
@@ -717,7 +715,6 @@ canvas[data-water-canvas] {
   column-gap: var(--grid-gap);
   box-sizing: border-box;
   padding-inline: var(--gutter);
-  will-change: transform;
 }
 
 /*
@@ -809,7 +806,6 @@ canvas[data-water-canvas] {
   height: 100%;
   padding: 0;
   transform: translateX(100vw);
-  will-change: transform;
 }
 
 .lang-zh .story-copy {
@@ -939,7 +935,6 @@ canvas[data-water-canvas] {
   height: 100%;
   padding-inline: var(--gutter);
   transform: translateX(100vw);
-  will-change: transform;
 }
 
 .rail-item {
@@ -972,7 +967,6 @@ canvas[data-water-canvas] {
   max-width: none;
   object-fit: cover;
   object-position: center;
-  will-change: transform;
 }
 
 .coda {
@@ -985,7 +979,6 @@ canvas[data-water-canvas] {
   gap: 4vw;
   width: 90vw;
   height: 82vh;
-  will-change: transform;
 }
 
 .coda-text {
@@ -1023,7 +1016,6 @@ canvas[data-water-canvas] {
   outline-offset: -1px;
   background: var(--stage);
   contain: layout paint;
-  will-change: transform;
 }
 
 /* The landscape lead sets the media group's baseline. */
@@ -1158,7 +1150,6 @@ canvas[data-water-canvas] {
   z-index: 2;
   opacity: 0;
   pointer-events: none;
-  will-change: opacity;
 }
 
 .tv-active-rig[data-active="true"] .tv-video {
@@ -1196,7 +1187,6 @@ canvas[data-water-canvas] {
   inset: 0;
   opacity: 0;
   background: #000;
-  will-change: transform, opacity, filter;
 }
 
 .tv-cover {
@@ -1323,7 +1313,6 @@ canvas[data-water-canvas] {
   background-repeat: repeat;
   background-size: 160px 160px;
   image-rendering: pixelated;
-  will-change: opacity, background-position;
 }
 
 /* Hot horizontal sync band when vertical hold breaks. */
@@ -1339,7 +1328,6 @@ canvas[data-water-canvas] {
   background: linear-gradient(180deg, rgba(255, 255, 255, 0) 0%, #fff 42%, #fff 58%, rgba(255, 255, 255, 0) 100%);
   box-shadow: 0 0 3vmin rgba(255, 255, 255, 0.55);
   mix-blend-mode: screen;
-  will-change: opacity, transform;
 }
 
 /* Rolling white bar during tuner re-lock. */
@@ -1354,7 +1342,6 @@ canvas[data-water-canvas] {
   pointer-events: none;
   background: linear-gradient(180deg, transparent 0%, rgba(255, 255, 255, 0.5) 42%, rgba(255, 255, 255, 0.7) 55%, transparent 100%);
   mix-blend-mode: screen;
-  will-change: opacity, transform;
 }
 
 /* Alpha-cutout frame (`tv-alpha.webp`) layered *above* `.tv-screen`.
@@ -1393,7 +1380,6 @@ canvas[data-water-canvas] {
   opacity: 0;
   pointer-events: none;
   mix-blend-mode: screen;
-  will-change: opacity;
 }
 
 .tv-ambient-halo {
@@ -1446,7 +1432,6 @@ canvas[data-water-canvas] {
   position: absolute;
   inset: 0;
   transform-origin: var(--screen-cx) var(--screen-cy);
-  will-change: transform;
 }
 
 /* The message, drawn on the tube: `@BrainEno` in phosphor above the address,
@@ -2451,7 +2436,6 @@ canvas[data-water-canvas] {
   border: 1px solid var(--cap-rule);
   display: flex;
   flex-direction: column;
-  will-change: transform;
 }
 
 .cap-crop {
@@ -2837,7 +2821,6 @@ canvas[data-water-canvas] {
       rgba(239, 234, 224, 0.015) 16%,
       rgba(0, 0, 0, 0) 22%
     );
-  will-change: transform;
 }
 
 .method-spotlight {
@@ -2868,7 +2851,6 @@ canvas[data-water-canvas] {
   background: #060605;
   opacity: 0;
   pointer-events: none;
-  will-change: opacity;
 }
 
 .method-inner {
@@ -2902,7 +2884,6 @@ canvas[data-water-canvas] {
     var(--method-bg) 32px 64px
   );
   transform-origin: 0% 100%;
-  will-change: transform;
 }
 
 .method-slate-meta {
@@ -3043,7 +3024,6 @@ canvas[data-water-canvas] {
   border-radius: 50%;
   background: var(--accent);
   box-shadow: 0 0 14px 2px rgba(229, 81, 57, 0.65);
-  will-change: transform;
 }
 
 .pf .method-principles {
@@ -3555,7 +3535,6 @@ canvas[data-water-canvas] {
 .contact-reel-row {
   display: flex;
   width: max-content;
-  will-change: transform;
 }
 
 .contact-reel-row-2 {
@@ -3565,7 +3544,6 @@ canvas[data-water-canvas] {
 .contact-reel-track {
   display: flex;
   flex: 0 0 auto;
-  will-change: transform;
 }
 
 .contact-reel-word {
@@ -3615,7 +3593,6 @@ canvas[data-water-canvas] {
   left: calc(50% - var(--booth-h) * 0.28125);
   width: calc(var(--booth-h) * 0.5625);
   height: var(--booth-h);
-  will-change: transform;
 }
 
 /* Ringing wrapper: gentle shake when hovering/focusing the email CTA. */
@@ -3648,7 +3625,6 @@ canvas[data-water-canvas] {
   height: 100%;
   transform-origin: 50% 92%;
   animation: booth-float 9s ease-in-out infinite alternate;
-  will-change: transform;
 }
 
 .contact-booth-canvas {
@@ -3706,7 +3682,6 @@ canvas[data-water-canvas] {
   opacity: 0.4;
   filter: blur(9px);
   transition: opacity 0.6s var(--ease-out);
-  will-change: transform;
 }
 
 .contact-booth-float:has(> [data-paused="true"]) {
@@ -4986,4 +4961,15 @@ canvas[data-water-canvas] {
   .pf .tv-sheet-btn:disabled {
     color: GrayText;
   }
+}
+
+/* Pause infinite decorative animations while their section is offscreen (#66). */
+.works:not([data-in-view="true"]) .tv-caret,
+.works:not([data-in-view="true"]) .tv-msg-static,
+.works:not([data-in-view="true"]) .tv-tune-noise,
+.works:not([data-in-view="true"]) .tv-active-rig[data-theater="true"] img.tv-cover,
+.capabilities:not([data-in-view="true"]) .cap-plate-live i,
+.capabilities:not([data-in-view="true"]) .cap-plate-svg .ep-ride,
+.method:not([data-in-view="true"]) .method-dial-dot i {
+  animation-play-state: paused;
 }

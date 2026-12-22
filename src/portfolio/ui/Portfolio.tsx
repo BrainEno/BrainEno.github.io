@@ -663,6 +663,26 @@ export default function Portfolio({ content }: { content: PortfolioContent }) {
     return setupReveals(scope);
   }, []);
 
+  // Pause infinite decorative CSS animations (TV static/caret, capability
+  // plates, method pulse rings) while their section is offscreen so the
+  // compositor stays idle when the reader is elsewhere on the page (#66).
+  useEffect(() => {
+    const scope = scopeRef.current;
+    if (!scope || typeof IntersectionObserver === "undefined") return;
+    const targets = scope.querySelectorAll<HTMLElement>("#works, #capabilities, #method");
+    if (!targets.length) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          (entry.target as HTMLElement).dataset.inView = entry.isIntersecting ? "true" : "false";
+        }
+      },
+      { rootMargin: "160px 0px" },
+    );
+    targets.forEach((el) => observer.observe(el));
+    return () => observer.disconnect();
+  }, []);
+
   useEffect(() => {
     setTuningWorkRef.current = setTuningWork;
   }, []);

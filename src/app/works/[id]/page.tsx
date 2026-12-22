@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getSiteContent } from "@/portfolio/content/source";
 import { WorkDetail } from "@/portfolio/ui/WorkDetail";
-import { pickText, shareImage, siteUrl } from "@/portfolio/seo/site";
+import { isoDateLabel, pickText, shareImage, siteUrl } from "@/portfolio/seo/site";
 import "@/portfolio/styles/work-detail.css";
 
 /**
@@ -21,22 +21,6 @@ async function findWork(id: string) {
   const content = await getSiteContent();
   const work = content.works.items.find((item) => item.id === id);
   return { content, work };
-}
-
-/**
- * Normalise the free-form `year` label for JSON-LD `dateCreated`:
- * "2026.04.22" → "2026-04-22", "2026" stays "2026", anything looser ("—")
- * becomes `undefined` so the field is omitted instead of emitted as junk.
- */
-function isoDateLabel(label: string): string | undefined {
-  const trimmed = label.trim();
-  if (/^\d{4}$/.test(trimmed)) return trimmed;
-  const dotted = trimmed.match(/^(\d{4})[./-](\d{1,2})[./-](\d{1,2})$/);
-  if (dotted) {
-    const [, year, month, day] = dotted;
-    return `${year}-${month.padStart(2, "0")}-${day.padStart(2, "0")}`;
-  }
-  return undefined;
 }
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
@@ -102,15 +86,19 @@ export default async function WorkPage({ params }: Params) {
         ],
       },
       {
-        "@type": "CreativeWork",
+        "@type": work.url && /^https:\/\/github\.com\//.test(work.url) ? "SoftwareSourceCode" : "CreativeWork",
         "@id": `${origin}/works/${work.id}/#work`,
         name: title,
         description: pickText(work.description, lang),
         url: `${origin}/works/${work.id}/`,
+        codeRepository: work.url && /^https:\/\/github\.com\//.test(work.url) ? work.url : undefined,
+        sameAs: work.liveUrl || undefined,
+        keywords: pickText(work.credit, lang) || undefined,
         // Schema.org wants ISO 8601; the content field is a loose display
         // label ("2026.04.22", "2026", "—"). Normalise what is parseable and
         // omit the rest rather than emitting junk a parser would choke on.
         dateCreated: isoDateLabel(work.year),
+        dateModified: isoDateLabel(work.updatedAt),
         inLanguage: lang === "zh" ? "zh-Hans" : "en",
         image: share ? { "@type": "ImageObject", url: share.url, width: share.width, height: share.height } : undefined,
         creator: { "@type": "Person", name: content.identity.name, url: `${origin}/` },

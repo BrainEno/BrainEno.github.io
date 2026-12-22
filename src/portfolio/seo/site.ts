@@ -104,12 +104,30 @@ export function pageTitle(content: PortfolioContent) {
   return site && site !== title ? `${title} — ${site}` : title;
 }
 
-/** schema.org graph (Person + WebSite + one CreativeWork per project). */
+/**
+ * Normalise a free-form display date (`"2026.04.22"`, `"2026"`, `"—"`) to
+ * ISO 8601 for Schema.org `dateCreated` / `dateModified`, omitting unparseable
+ * placeholders rather than emitting invalid structured data.
+ */
+export function isoDateLabel(label: string | undefined): string | undefined {
+  if (!label) return undefined;
+  const trimmed = label.trim();
+  if (/^\d{4}$/.test(trimmed)) return trimmed;
+  const dotted = trimmed.match(/^(\d{4})[./-](\d{1,2})[./-](\d{1,2})$/);
+  if (dotted) {
+    const [, year, month, day] = dotted;
+    return `${year}-${month.padStart(2, "0")}-${day.padStart(2, "0")}`;
+  }
+  return undefined;
+}
+
+/** schema.org graph (Person + WebSite + one CreativeWork / SoftwareSourceCode per project). */
 export function jsonLd(content: PortfolioContent) {
   const lang = content.identity.defaultLanguage;
   const origin = siteUrl().toString().replace(/\/$/, "");
   const description = pickText(content.identity.description, lang);
   const sameAs = [content.contact.credit.url].filter((url) => /^https?:\/\//.test(url));
+  const knowsAbout = Array.from(new Set(content.capabilities.items.flatMap((item) => item.stack)));
   return {
     "@context": "https://schema.org",
     "@graph": [
@@ -119,28 +137,36 @@ export function jsonLd(content: PortfolioContent) {
         url: `${origin}/`,
         name: pickText(content.identity.siteName, lang) || content.identity.name,
         description,
-        inLanguage: htmlLang(lang),
+        inLanguage: ["zh-Hans", "en"],
+        publisher: { "@id": `${origin}/#person` },
       },
       {
         "@type": "Person",
         "@id": `${origin}/#person`,
         name: content.identity.name,
+        jobTitle: lang === "zh" ? "独立开发者与界面设计师" : "Independent Developer & Interface Designer",
         description,
         url: `${origin}/`,
-        image: absoluteUrl(content.hero.image.src),
+        image: shareImage(content.hero.image.src).url,
         email: content.contact.email ? `mailto:${content.contact.email}` : undefined,
+        knowsAbout: knowsAbout.length ? knowsAbout : undefined,
         sameAs,
       },
       ...content.works.items.map((work) => {
         const workImage = work.image.src || content.hero.image.src;
+        const isRepo = Boolean(work.url && /^https:\/\/github\.com\//.test(work.url));
         return {
-          "@type": "CreativeWork",
+          "@type": isRepo ? "SoftwareSourceCode" : "CreativeWork",
           "@id": `${origin}/works/${work.id}/`,
           name: pickText(work.title, lang),
           description: pickText(work.description, lang),
-          image: workImage ? absoluteUrl(workImage) : undefined,
+          image: workImage ? shareImage(workImage).url : undefined,
           url: `${origin}/works/${work.id}/`,
-          dateCreated: work.year,
+          codeRepository: isRepo ? work.url : undefined,
+          sameAs: work.liveUrl || undefined,
+          keywords: pickText(work.credit, lang) || undefined,
+          dateCreated: isoDateLabel(work.year),
+          dateModified: isoDateLabel(work.updatedAt),
           creator: { "@id": `${origin}/#person` },
         };
       }),
