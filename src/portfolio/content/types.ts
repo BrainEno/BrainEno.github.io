@@ -77,6 +77,10 @@ export type CapabilityItem = {
   title: LocalizedText;
   subtitle: LocalizedText;
   summary: LocalizedText;
+  deliverables?: LocalizedText[];
+  fit?: LocalizedText;
+  boundary?: LocalizedText;
+  plateCaption?: LocalizedText;
   stack: string[];
   proofLabel: LocalizedText;
   workId?: string;

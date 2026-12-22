@@ -131,15 +131,17 @@ function setupWorkRowReveals(scope: HTMLElement, memory: RevealMemory) {
 }
 
 function setupEditorialReveals(scope: HTMLElement, memory: RevealMemory) {
-  const targets = Array.from(scope.querySelectorAll<HTMLElement>(".method-principle, .method-step"));
+  const targets = Array.from(
+    scope.querySelectorAll<HTMLElement>(".cap-head, .method-principle-body, .method-dial")
+  );
   for (const el of targets) {
     playOnce(
       memory,
       el,
       () => gsap.from(el, {
-        y: 22,
+        y: 24,
         autoAlpha: 0,
-        duration: 0.78,
+        duration: 0.85,
         ease: "expo.out",
         scrollTrigger: { trigger: el, start: "top 90%" },
       }),

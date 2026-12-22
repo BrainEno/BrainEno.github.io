@@ -323,6 +323,23 @@ export const defaultContent: PortfolioContent = {
           zh: "滚动编排、WebGL 轻量化场景与纯静态导出。把帧率、响应速度与无障碍当作设计语言的一部分，而非上线后的补丁。",
           en: "Scroll choreography, lightweight WebGL scenes, and static exports where frame pacing, responsiveness, and accessibility are part of the design language.",
         },
+        deliverables: [
+          { zh: "可部署静态站点与完整源码", en: "Deployable static site & clean source" },
+          { zh: "动效规范（时长 / 缓动 / 降级）", en: "Motion tokens (timing / easing / reduced-motion)" },
+          { zh: "60fps 滚动与轻量化 WebGL 编排", en: "60fps scroll & lightweight WebGL choreography" },
+        ],
+        fit: {
+          zh: "品牌站、作品集、强叙事发布页",
+          en: "Brand sites, portfolios, narrative launch pages",
+        },
+        boundary: {
+          zh: "不接需要专职 3D 美术管线的大型实时引擎项目",
+          en: "Not heavy real-time 3D engines or full game pipelines",
+        },
+        plateCaption: {
+          zh: "FIG.01 — CUBIC-BEZIER(0.16, 1, 0.3, 1)",
+          en: "FIG.01 — CUBIC-BEZIER(0.16, 1, 0.3, 1)",
+        },
         stack: ["TypeScript", "Next.js", "Astro", "GSAP", "Three.js"],
         proofLabel: { zh: "查看 Short Archive", en: "View Short Archive" },
         workId: "sureshot-archive",
@@ -334,6 +351,23 @@ export const defaultContent: PortfolioContent = {
         summary: {
           zh: "打造专注内容与本地体验的客户端：离线缓存、本地草稿、精确的排版层级，以及跟随系统的深浅色与字体缩放。",
           en: "Focused clients built around local reliability: offline caching, on-device drafts, disciplined typography, and faithful system theme and type-scale support.",
+        },
+        deliverables: [
+          { zh: "iOS / Android / 桌面同源客户端", en: "Single-codebase iOS, Android & desktop clients" },
+          { zh: "离线缓存与本地草稿同步策略", en: "Offline cache & local-first draft sync" },
+          { zh: "系统深浅色与动态字号完整适配", en: "Faithful system theme & dynamic type scaling" },
+        ],
+        fit: {
+          zh: "阅读、写作、音频与个人创作工具",
+          en: "Reading, writing, audio, and personal creative tools",
+        },
+        boundary: {
+          zh: "深度依赖特定平台私有硬件 SDK 的场景需另行评估",
+          en: "Deep proprietary hardware SDK integrations scoped separately",
+        },
+        plateCaption: {
+          zh: "FIG.02 — ONE CODEBASE / THREE SURFACES",
+          en: "FIG.02 — ONE CODEBASE / THREE SURFACES",
         },
         stack: ["Flutter", "Dart", "SQLite"],
         proofLabel: { zh: "查看 flutter-blog", en: "View flutter-blog" },
@@ -347,6 +381,23 @@ export const defaultContent: PortfolioContent = {
           zh: "基于 monorepo 的端到端类型契约、自托管内容 API 与可独立运行的桌面工具流，减少不必要的云端耦合。",
           en: "Monorepo architectures with shared domain contracts, self-hosted publishing APIs, and single-device desktop workflows free of unnecessary cloud lock-in.",
         },
+        deliverables: [
+          { zh: "前后端共享类型契约与自托管 API", en: "Shared domain contracts & self-hosted API" },
+          { zh: "SQLite 本地持久化与离线工作流", en: "Local SQLite persistence & offline workflows" },
+          { zh: "可复现的构建与静态检查流水线", en: "Reproducible build & static verification pipeline" },
+        ],
+        fit: {
+          zh: "文档处理、个人知识库、数据必须留在本地的内部工具",
+          en: "Document tools, personal archives, local-data internal suites",
+        },
+        boundary: {
+          zh: "不做需要多区域高并发运维的云端 SaaS 基础设施",
+          en: "Not multi-region high-concurrency cloud SaaS ops",
+        },
+        plateCaption: {
+          zh: "FIG.03 — DEVICE AT THE CENTER",
+          en: "FIG.03 — DEVICE AT THE CENTER",
+        },
         stack: ["TypeScript", "Python", "Node.js", "SQLite"],
         proofLabel: { zh: "查看 ScribeForge", en: "View ScribeForge" },
         workId: "scribeforge",
@@ -358,6 +409,23 @@ export const defaultContent: PortfolioContent = {
         summary: {
           zh: "用统一的字体比例、间距网格与状态语言组织复杂软件，在旧环境与现代屏幕之间都保持清晰、耐看、好上手。",
           en: "Coherent type scales, spacing grids, and state languages that bring quiet clarity to complex tools across both legacy desktops and modern displays.",
+        },
+        deliverables: [
+          { zh: "字体层级、间距网格与状态令牌", en: "Type scale, spacing grid & state tokens" },
+          { zh: "关键流程交互原型与生产组件", en: "Key-flow prototypes & production components" },
+          { zh: "跨端回归验证与交付文档", en: "Cross-device verification & handoff notes" },
+        ],
+        fit: {
+          zh: "从零定调的新产品，或急需收敛秩序的既有工具",
+          en: "Zero-to-one products or existing tools needing visual order",
+        },
+        boundary: {
+          zh: "不做脱离代码落地的纯概念视觉稿",
+          en: "Not purely conceptual mockups detached from shipping code",
+        },
+        plateCaption: {
+          zh: "FIG.04 — TYPE SCALE ON A BASELINE GRID",
+          en: "FIG.04 — TYPE SCALE ON A BASELINE GRID",
         },
         stack: ["Design Systems", "WinForms", "C# / .NET", "Playwright"],
         proofLabel: { zh: "查看 win7-book-management", en: "View BOOK DESK" },
