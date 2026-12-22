@@ -469,13 +469,20 @@ function journeyDesktop(scope: HTMLElement, reduce: boolean, scrub: boolean | nu
   const portraitNaturalTop = () => portrait.offsetTop;
   const portraitStartX = () => vw() * 0.085 - portrait.offsetLeft;
   const portraitMask = portrait.querySelector<HTMLElement>(".story-photo-mask");
+  const heroEl = scope.querySelector<HTMLElement>(".hero");
+  const stageTopAtZero = () => stage.offsetTop || vh();
+  // Preserve the 16:10 fullscreen framing (~47.7% vh on 1440×900) while
+  // clamping wider/shorter browser windows so the portrait never sinks off
+  // the bottom edge at scrollY = 0.
+  const portraitStartTop = () => Math.min(stageTopAtZero() - vh() * 0.93, vh() * 0.48);
 
   if (!reduce) {
     const portraitFlight = gsap.timeline({
       defaults: { ease: "none" },
       scrollTrigger: {
-        trigger: stage,
-        start: "top bottom",
+        trigger: heroEl ?? stage,
+        start: "top top",
+        endTrigger: stage,
         end: "top top",
         scrub,
         invalidateOnRefresh: true,
@@ -487,13 +494,12 @@ function journeyDesktop(scope: HTMLElement, reduce: boolean, scrub: boolean | nu
         portrait,
         {
           x: () => portraitStartX(),
-          // journey top = 100vh; desired portrait top = 7vh.
-          y: () => vh() * 0.07 - vh() - portraitNaturalTop(),
+          y: () => portraitStartTop() - stageTopAtZero() - portraitNaturalTop(),
         },
         {
           x: () => portraitStartX() * 0.45,
-          // At 52% progress journey top = 48vh; desired portrait top = 11vh.
-          y: () => vh() * 0.11 - vh() * 0.48 - portraitNaturalTop(),
+          // At 52% progress journey top = stageTopAtZero * 0.48; portrait glides toward ~14vh.
+          y: () => vh() * 0.14 - stageTopAtZero() * 0.48 - portraitNaturalTop(),
           duration: 0.52,
           immediateRender: true,
         },
@@ -529,10 +535,11 @@ function journeyDesktop(scope: HTMLElement, reduce: boolean, scrub: boolean | nu
   }
 
   // Continue seamlessly from the pre-pin flight into the settled composition.
+  // Use `.to()` with `immediateRender: false` so `tl` never overwrites
+  // `portraitFlight`'s initial rotation/scale during ScrollTrigger.refresh().
   tl
-    .fromTo(
+    .to(
       ".story-photo-mask",
-      { rotation: 3.5, scale: 0.96, opacity: 0.96 },
       { rotation: 0, scale: 1.06, opacity: 1, duration: settle, ease: "power1.out", immediateRender: false },
       at.settle
     )
