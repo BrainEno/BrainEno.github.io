@@ -144,7 +144,7 @@ export const defaultContent: PortfolioContent = {
       },
       {
         id: "sureshot-archive",
-        title: { zh: "Short Archive", en: "Short Archive" },
+        title: { zh: "SureShot Archive", en: "SureShot Archive" },
         year: "2026",
         credit: {
           zh: "Astro · Three.js · Notion · SQLite",
@@ -153,8 +153,8 @@ export const defaultContent: PortfolioContent = {
         image: {
           src: "/images/works/sureshot-archive.jpg",
           alt: {
-            zh: "Short Archive 项目预览",
-            en: "Short Archive project preview",
+            zh: "SureShot Archive 项目预览",
+            en: "SureShot Archive project preview",
           },
         },
         video: {
@@ -172,8 +172,8 @@ export const defaultContent: PortfolioContent = {
           {
             src: "/images/works/sureshot-archive-detail.jpg",
             alt: {
-              zh: "Short Archive 项目画面 02",
-              en: "Short Archive project frame 02",
+              zh: "SureShot Archive 项目画面 02",
+              en: "SureShot Archive project frame 02",
             },
           },
         ],
@@ -341,7 +341,7 @@ export const defaultContent: PortfolioContent = {
           en: "FIG.01 — CUBIC-BEZIER(0.16, 1, 0.3, 1)",
         },
         stack: ["TypeScript", "Next.js", "Astro", "GSAP", "Three.js"],
-        proofLabel: { zh: "查看 Short Archive", en: "View Short Archive" },
+        proofLabel: { zh: "查看 SureShot Archive", en: "View SureShot Archive" },
         workId: "sureshot-archive",
       },
       {
