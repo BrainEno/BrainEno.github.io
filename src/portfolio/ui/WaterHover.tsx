@@ -334,8 +334,14 @@ class WaterEngine {
     }
   }
 
+  private blendedImg: HTMLImageElement | null = null;
+
   attach(img: HTMLImageElement) {
     if (!this.init() || !this.canvas) return false;
+    if (this.blendedImg && this.blendedImg !== img) {
+      this.blendedImg.style.opacity = "";
+      this.blendedImg = null;
+    }
     this.canvas.remove();
     // Sibling, not wrapper: the `<img>` stays the boxed element and every
     // direct-child selector in the stylesheet keeps matching.
@@ -344,6 +350,10 @@ class WaterEngine {
   }
 
   detach() {
+    if (this.blendedImg) {
+      this.blendedImg.style.opacity = "";
+      this.blendedImg = null;
+    }
     this.canvas?.remove();
   }
 
@@ -481,10 +491,18 @@ class WaterEngine {
     style.filter = css.filter;
     style.mixBlendMode = css.mixBlendMode;
     style.zIndex = css.zIndex;
-    // Cross-faded on entry/exit while preserving the picture's own opacity.
-    style.opacity = String(
-      clamp(session.fade * (Number.parseFloat(css.opacity) || 1), 0, 1),
-    );
+    // Cross-faded on entry/exit. For non-normal blend modes (such as the
+    // screen-blended portrait), inversely fade the underlying `<img>` so the
+    // un-rippled lines underneath don't ghost through transparent black pixels.
+    if (css.mixBlendMode && css.mixBlendMode !== "normal") {
+      this.blendedImg = img;
+      img.style.opacity = String(clamp(1 - session.fade, 0, 1));
+      style.opacity = String(clamp(session.fade, 0, 1));
+    } else {
+      style.opacity = String(
+        clamp(session.fade * (Number.parseFloat(css.opacity) || 1), 0, 1),
+      );
+    }
 
     // DPR capped at 1.5, longest side capped at 2048, then quantised to a
     // 16px grid: the story portrait's width is tweened (76% → 100%) and a

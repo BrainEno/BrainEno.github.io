@@ -467,7 +467,8 @@ function journeyDesktop(scope: HTMLElement, reduce: boolean, scrub: boolean | nu
    * when the pinned timeline starts, so there is no transform hand-off jump.
    */
   const portraitNaturalTop = () => portrait.offsetTop;
-  const portraitStartX = () => Math.max(0, vw() * 0.19 - portrait.offsetLeft);
+  const portraitStartX = () => vw() * 0.085 - portrait.offsetLeft;
+  const portraitMask = portrait.querySelector<HTMLElement>(".story-photo-mask");
 
   if (!reduce) {
     const portraitFlight = gsap.timeline({
@@ -490,7 +491,7 @@ function journeyDesktop(scope: HTMLElement, reduce: boolean, scrub: boolean | nu
           y: () => vh() * 0.07 - vh() - portraitNaturalTop(),
         },
         {
-          x: () => portraitStartX() * 0.68,
+          x: () => portraitStartX() * 0.45,
           // At 52% progress journey top = 48vh; desired portrait top = 11vh.
           y: () => vh() * 0.11 - vh() * 0.48 - portraitNaturalTop(),
           duration: 0.52,
@@ -507,28 +508,39 @@ function journeyDesktop(scope: HTMLElement, reduce: boolean, scrub: boolean | nu
         },
         0.52
       );
+
+    // Begin rotating and gently scaling the portrait from the very first
+    // scroll pixel so motion feels fluid rather than static until the pin.
+    if (portraitMask) {
+      portraitFlight.fromTo(
+        portraitMask,
+        { rotation: 10, scale: 0.8, opacity: 0.88 },
+        { rotation: 3.5, scale: 0.96, opacity: 0.96, duration: 1, immediateRender: true },
+        0
+      );
+    }
   } else {
     /*
      * Reduced motion gets the readable final composition without a large
      * viewport-crossing flight. Other existing static layouts remain intact.
      */
     gsap.set(portrait, { x: 0, y: 0 });
+    if (portraitMask) gsap.set(portraitMask, { rotation: 0, scale: 1, opacity: 1 });
   }
 
-  // The uncropped line-art self-portrait floats directly in the dark stage,
-  // gently rotating and scaling into place with no photo-frame edge.
+  // Continue seamlessly from the pre-pin flight into the settled composition.
   tl
     .fromTo(
       ".story-photo-mask",
-      { rotation: 4.5, scale: 0.86, opacity: 0.88 },
-      { rotation: 0, scale: 1.06, opacity: 1, duration: settle, ease: "power1.inOut" },
+      { rotation: 3.5, scale: 0.96, opacity: 0.96 },
+      { rotation: 0, scale: 1.06, opacity: 1, duration: settle, ease: "power1.out", immediateRender: false },
       at.settle
     )
     .fromTo(
       ".story-credit",
       { scale: 0.01, autoAlpha: 0, rotation: 18 },
       { scale: 1, autoAlpha: 1, rotation: 0, duration: 0.3, ease: "back.out(2)" },
-      at.settle + 0.5
+      at.approach + 0.1
     )
     // The copy already sits in columns 7–12; it simply slides into its own
     // column from beyond the right edge, so no per-language offset is guessed.

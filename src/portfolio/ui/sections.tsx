@@ -173,7 +173,6 @@ export const Journey = memo(function Journey({ lang, content, name }: JourneyPro
                 // Intro media is fetched and decoded before the pin is measured.
                 loading="eager"
                 decoding="async"
-                water={false}
               />
             </div>
             {t(content.portraitCredit, lang) ? (

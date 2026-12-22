@@ -729,9 +729,10 @@ canvas[data-water-canvas] {
   pointer-events: none;
 }
 
-/* Only the photograph receives input, and only after the Hero handoff. */
+/* Only the photograph receives input (including during the pre-pin Hero
+   approach so the water ripple works immediately without blocking Hero bars). */
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  .journey.is-story-pinned .story-photo { pointer-events: auto; }
+  .story-photo { pointer-events: auto; }
 }
 
 .story-photo-box {
@@ -755,7 +756,7 @@ canvas[data-water-canvas] {
   border-radius: 0;
   clip-path: none;
   background: transparent;
-  transform: rotate(4.5deg) scale(0.86);
+  transform: rotate(10deg) scale(0.8);
   transform-origin: 50% 50%;
   filter: none;
 }
