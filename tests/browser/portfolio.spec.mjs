@@ -324,3 +324,45 @@ test("capabilities and method sections follow works and private book system expo
     await context.close();
   }
 });
+
+test("compositor budget, offscreen animations, mobile overflow, link security and JSON-LD stay healthy", async ({ browser, baseURL }) => {
+  test.setTimeout(60000);
+  for (const vp of [
+    { width: 360, height: 800, isMobile: true, hasTouch: true },
+    { width: 1440, height: 900, isMobile: false, hasTouch: false },
+  ]) {
+    const context = await browser.newContext({ baseURL, viewport: { width: vp.width, height: vp.height }, isMobile: vp.isMobile, hasTouch: vp.hasTouch });
+    try {
+      const page = await context.newPage();
+      await page.goto("/");
+      await expect(page.locator(".preloader")).toBeHidden({ timeout: 25000 });
+
+      const audit = await page.evaluate(() => {
+        const overflow = Math.max(document.documentElement.scrollWidth, document.body.scrollWidth) - window.innerWidth;
+        const willChangeCount = [...document.querySelectorAll("*")].filter((el) => {
+          const wc = getComputedStyle(el).willChange;
+          return wc && wc !== "auto";
+        }).length;
+        const runningAnims = document.getAnimations().filter((a) => a.playState === "running").length;
+        const unsafeBlankLinks = [...document.querySelectorAll('a[target="_blank"]')].filter(
+          (a) => !(a.getAttribute("rel") || "").toLowerCase().includes("noopener")
+        ).length;
+        const ld = JSON.parse(document.querySelector('script[type="application/ld+json"]')?.textContent || "{}");
+        const graph = Array.isArray(ld["@graph"]) ? ld["@graph"] : [];
+        const invalidDates = graph
+          .map((node) => node.dateCreated)
+          .filter((d) => typeof d === "string" && !/^\d{4}(-\d{2}-\d{2})?$/.test(d));
+        return { overflow, willChangeCount, runningAnims, unsafeBlankLinks, graphCount: graph.length, invalidDates };
+      });
+
+      expect(audit.overflow).toBe(0);
+      expect(audit.willChangeCount).toBeLessThanOrEqual(8);
+      expect(audit.runningAnims).toBe(0);
+      expect(audit.unsafeBlankLinks).toBe(0);
+      expect(audit.graphCount).toBeGreaterThanOrEqual(3);
+      expect(audit.invalidDates).toEqual([]);
+    } finally {
+      await context.close();
+    }
+  }
+});

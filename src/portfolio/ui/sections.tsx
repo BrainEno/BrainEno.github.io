@@ -541,7 +541,7 @@ export function Works({
                     <a
                       href={featured.url}
                       target="_blank"
-                      rel="noreferrer"
+                      rel="noopener noreferrer"
                       className="tv-sheet-link"
                       data-cursor="link"
                     >
@@ -1209,7 +1209,7 @@ export const Contact = memo(function Contact({ lang, content }: SectionProps<"co
               href={handleHref || "#contact"}
               className="contact-link contact-phone"
               data-cursor="link"
-              {...(handleExternal ? { target: "_blank", rel: "noreferrer" } : {})}
+              {...(handleExternal ? { target: "_blank", rel: "noopener noreferrer" } : {})}
             >
               <span>{content.phone}</span>
               {handleExternal ? (
@@ -1234,7 +1234,7 @@ export const Contact = memo(function Contact({ lang, content }: SectionProps<"co
           {content.credit.name ? (
             <p className={cx("contact-credit", zh && "is-zh")}>
               {t(content.credit.prefix, lang)}{" "}
-              <a href={content.credit.url} target="_blank" rel="noreferrer" className="contact-link contact-credit-link" data-cursor="link">
+              <a href={content.credit.url} target="_blank" rel="noopener noreferrer" className="contact-link contact-credit-link" data-cursor="link">
                 <span>{content.credit.name}</span>
               </a>
             </p>
