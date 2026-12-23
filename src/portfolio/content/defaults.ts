@@ -54,8 +54,8 @@ export const defaultContent: PortfolioContent = {
     },
     portraitCredit: { zh: "BrainEno", en: "BrainEno" },
     primaryText: {
-      zh: "BrainEno，独立开发者与界面设计师。在做文档、音频和内容发布工具，常用的技术包括 TypeScript、Python 和 Flutter。ScribeForge、LyricForge KTV 以及一些网页实验的代码和记录放在 GitHub。",
-      en: "BrainEno, independent developer and interface designer. I build tools for documents, audio and publishing, mostly with TypeScript, Python and Flutter. Code and notes for ScribeForge, LyricForge KTV and smaller web experiments are on GitHub.",
+      zh: "BrainEno，独立开发者与界面设计师。在做文档、音频和内容发布工具，常用的技术包括 TypeScript、Python 和 Flutter。ScribeForge、Elysium Player 以及一些网页实验的代码和记录放在 GitHub。",
+      en: "BrainEno, independent developer and interface designer. I build tools for documents, audio and publishing, mostly with TypeScript, Python and Flutter. Code and notes for ScribeForge, Elysium Player and smaller web experiments are on GitHub.",
     },
     gallery: [
       {
@@ -117,8 +117,8 @@ export const defaultContent: PortfolioContent = {
       // `year` holds the repository start date or project date label; `credit`
       // holds the stack shown after the separator.
       {
-        id: "lyric-forge-ktv",
-        title: { zh: "lyric-forge-ktv", en: "lyric-forge-ktv" },
+        id: "elysium-player",
+        title: { zh: "Elysium Player", en: "Elysium Player" },
         year: "2026.04.22",
         credit: { zh: "Flutter · Dart · 本地优先", en: "Flutter · Dart · Local-first" },
         updatedAt: "2026-11-20",
@@ -131,7 +131,7 @@ export const defaultContent: PortfolioContent = {
           previewSrc: "/videos/lyric-forge-ktv-film.mp4",
           poster: "/images/works/lyric-forge-ktv-poster.webp",
         },
-        url: "https://github.com/BrainEno/lyric-forge-ktv",
+        url: "https://github.com/BrainEno/ElysiumPlayer",
         isPrivate: false,
         description: {
           zh: "本地优先的 KTV 歌词编排与伴唱桌面应用：提供本地工程管理、逐字时间轴打轴与伴奏对齐，单机离线运行，无需服务端依赖。",
@@ -144,7 +144,7 @@ export const defaultContent: PortfolioContent = {
       },
       {
         id: "sureshot-archive",
-        title: { zh: "Short Archive", en: "Short Archive" },
+        title: { zh: "SureShot Archive", en: "SureShot Archive" },
         year: "2026",
         credit: {
           zh: "Astro · Three.js · Notion · SQLite",
@@ -153,8 +153,8 @@ export const defaultContent: PortfolioContent = {
         image: {
           src: "/images/works/sureshot-archive.jpg",
           alt: {
-            zh: "Short Archive 项目预览",
-            en: "Short Archive project preview",
+            zh: "SureShot Archive 项目预览",
+            en: "SureShot Archive project preview",
           },
         },
         video: {
@@ -172,8 +172,8 @@ export const defaultContent: PortfolioContent = {
           {
             src: "/images/works/sureshot-archive-detail.jpg",
             alt: {
-              zh: "Short Archive 项目画面 02",
-              en: "Short Archive project frame 02",
+              zh: "SureShot Archive 项目画面 02",
+              en: "SureShot Archive project frame 02",
             },
           },
         ],
@@ -216,8 +216,8 @@ export const defaultContent: PortfolioContent = {
         url: "https://github.com/BrainEno/no-wave",
         isPrivate: false,
         description: {
-          zh: "自托管的全栈内容发布系统与后端 API（同时为 flutter-blog 提供数据服务）。基于 pnpm Workspace 构建，前后端共享领域模型与端到端类型契约，配套严格的静态检查与增量构建流水线。",
-          en: "A self-hosted full-stack publishing platform and API backend powering flutter-blog. Structured as a pnpm workspace monorepo with shared domain models, end-to-end type contracts, strict static verification, and incremental builds.",
+          zh: "自托管的全栈内容发布系统与后端 API（同时为 nowave-mobile 提供数据服务）。基于 pnpm Workspace 构建，前后端共享领域模型与端到端类型契约，配套严格的静态检查与增量构建流水线。",
+          en: "A self-hosted full-stack publishing platform and API backend powering nowave-mobile. Structured as a pnpm workspace monorepo with shared domain models, end-to-end type contracts, strict static verification, and incremental builds.",
         },
         detailImages: [],
       },
@@ -248,8 +248,8 @@ export const defaultContent: PortfolioContent = {
         }],
       },
       {
-        id: "flutter-blog",
-        title: { zh: "flutter-blog", en: "flutter-blog" },
+        id: "nowave-mobile",
+        title: { zh: "nowave-mobile", en: "nowave-mobile" },
         year: "2025.01.17",
         credit: { zh: "Flutter · Dart · 编辑式阅读", en: "Flutter · Dart · Editorial reading" },
         updatedAt: "2026-11-20",
@@ -265,7 +265,7 @@ export const defaultContent: PortfolioContent = {
           previewSrc: "/videos/flutter-blog-film.mp4",
           poster: "/images/works/flutter-blog-poster.webp",
         },
-        url: "https://github.com/BrainEno/flutter-blog",
+        url: "https://github.com/BrainEno/nowave-mobile",
         isPrivate: false,
         description: {
           zh: "no-wave 的跨平台移动客户端。沿用纸墨风格的编辑式阅读排版，支持离线缓存、本地草稿、收藏标签与全文检索，并完整适配系统深浅色与动态字号。",
@@ -278,8 +278,8 @@ export const defaultContent: PortfolioContent = {
         ],
       },
       {
-        id: "win7-book-management",
-        title: { zh: "win7-book-management", en: "win7-book-management" },
+        id: "book-desk",
+        title: { zh: "book-desk", en: "book-desk" },
         year: "2026.09.29",
         credit: { zh: "C# · .NET · 桌面软件", en: "C# · .NET · Desktop Suite" },
         updatedAt: "2026-11-20",
@@ -292,7 +292,7 @@ export const defaultContent: PortfolioContent = {
           previewSrc: "/videos/win7-book-management-film.mp4",
           poster: "/images/works/win7-book-management-poster.webp",
         },
-        url: "https://github.com/BrainEno/win7-book-management",
+        url: "https://github.com/BrainEno/book-desk",
         isPrivate: false,
         description: {
           zh: "专为老旧 Windows 7 书店环境打造的离线进销存桌面软件（BOOK DESK）。基于 WinForms 与本地 SQLite，一站式完成书目检索、采购入库、销售登记与日常经营报表。",
@@ -341,7 +341,7 @@ export const defaultContent: PortfolioContent = {
           en: "FIG.01 — CUBIC-BEZIER(0.16, 1, 0.3, 1)",
         },
         stack: ["TypeScript", "Next.js", "Astro", "GSAP", "Three.js"],
-        proofLabel: { zh: "查看 Short Archive", en: "View Short Archive" },
+        proofLabel: { zh: "查看 SureShot Archive", en: "View SureShot Archive" },
         workId: "sureshot-archive",
       },
       {
@@ -370,8 +370,8 @@ export const defaultContent: PortfolioContent = {
           en: "FIG.02 — ONE CODEBASE / THREE SURFACES",
         },
         stack: ["Flutter", "Dart", "SQLite"],
-        proofLabel: { zh: "查看 flutter-blog", en: "View flutter-blog" },
-        workId: "flutter-blog",
+        proofLabel: { zh: "查看 nowave-mobile", en: "View nowave-mobile" },
+        workId: "nowave-mobile",
       },
       {
         id: "local-first-systems",
@@ -428,8 +428,8 @@ export const defaultContent: PortfolioContent = {
           en: "FIG.04 — TYPE SCALE ON A BASELINE GRID",
         },
         stack: ["Design Systems", "WinForms", "C# / .NET", "Playwright"],
-        proofLabel: { zh: "查看 win7-book-management", en: "View BOOK DESK" },
-        workId: "win7-book-management",
+        proofLabel: { zh: "查看 book-desk", en: "View book-desk" },
+        workId: "book-desk",
       },
     ],
     focusLabel: { zh: "近期专注", en: "Currently in the workshop" },
@@ -440,7 +440,7 @@ export const defaultContent: PortfolioContent = {
         status: { zh: "进行中", en: "Active" },
       },
       {
-        project: "lyric-forge-ktv",
+        project: "Elysium Player",
         note: { zh: "逐字时间轴编辑体验与离线工程管理", en: "Syllable-level timing editor and offline project workflows" },
         status: { zh: "迭代中", en: "Iterating" },
       },

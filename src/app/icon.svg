@@ -1,42 +1,20 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" fill="none">
-  <defs>
-    <radialGradient id="bg" cx="50%" cy="42%" r="68%">
-      <stop offset="0%" stop-color="#141923"/>
-      <stop offset="100%" stop-color="#040508"/>
-    </radialGradient>
-    <linearGradient id="crt" x1="112" y1="146" x2="340" y2="366" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#ff6b52"/>
-      <stop offset="55%" stop-color="#e55139"/>
-      <stop offset="100%" stop-color="#b5301b"/>
-    </linearGradient>
-    <linearGradient id="sheen" x1="112" y1="146" x2="264" y2="288" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.34"/>
-      <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
-    </linearGradient>
-    <clipPath id="screenClip">
-      <rect x="112" y="150" width="228" height="212" rx="34"/>
-    </clipPath>
-  </defs>
-  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
-  <rect x="3" y="3" width="506" height="506" rx="109" stroke="#252b38" stroke-width="6"/>
-  <rect x="76" y="114" width="360" height="284" rx="56" fill="#0d1017" stroke="#eef2f8" stroke-width="18"/>
-  <g clip-path="url(#screenClip)">
-    <rect x="112" y="150" width="228" height="212" fill="url(#crt)"/>
-    <path d="M112 150H340V206C262 198 184 222 112 274V150Z" fill="url(#sheen)"/>
-    <g stroke="#090b10" stroke-opacity="0.16" stroke-width="4">
-      <line x1="112" y1="186" x2="340" y2="186"/>
-      <line x1="112" y1="220" x2="340" y2="220"/>
-      <line x1="112" y1="254" x2="340" y2="254"/>
-      <line x1="112" y1="288" x2="340" y2="288"/>
-      <line x1="112" y1="322" x2="340" y2="322"/>
-    </g>
-  </g>
-  <rect x="108" y="146" width="236" height="220" rx="38" stroke="#05070b" stroke-width="8"/>
-  <circle cx="388" cy="196" r="21" fill="#eef2f8"/>
-  <circle cx="388" cy="256" r="15" fill="#7d879b"/>
-  <g stroke="#7d879b" stroke-width="8" stroke-linecap="round">
-    <line x1="370" y1="306" x2="406" y2="306"/>
-    <line x1="370" y1="328" x2="406" y2="328"/>
-    <line x1="370" y1="350" x2="406" y2="350"/>
-  </g>
+  <rect width="512" height="512" fill="#050608"/>
+  <line x1="162" y1="22" x2="232" y2="104" stroke="#efeae0" stroke-width="26" stroke-linecap="square"/>
+  <line x1="336" y1="40" x2="246" y2="104" stroke="#e55139" stroke-width="26" stroke-linecap="square"/>
+  <rect x="28" y="96" width="456" height="384" fill="#efeae0"/>
+  <rect x="358" y="124" width="98" height="328" fill="#e55139"/>
+  <circle cx="407" cy="188" r="30" fill="#050608"/>
+  <circle cx="418" cy="177" r="9" fill="#efeae0"/>
+  <rect x="378" y="330" width="58" height="16" fill="#050608"/>
+  <rect x="378" y="366" width="58" height="16" fill="#050608"/>
+  <rect x="378" y="402" width="58" height="16" fill="#050608"/>
+  <rect x="56" y="124" width="282" height="328" fill="#001c5c"/>
+  <polygon points="56,348 338,214 338,452 56,452" fill="#050608"/>
+  <rect x="56" y="176" width="164" height="12" fill="#efeae0" fill-opacity="0.24"/>
+  <rect x="196" y="394" width="142" height="12" fill="#e55139"/>
+  <polygon points="197,204 294,282 197,360 100,282" fill="#efeae0"/>
+  <circle cx="197" cy="282" r="46" fill="#e55139"/>
+  <rect x="184" y="246" width="26" height="72" fill="#050608"/>
+  <circle cx="197" cy="272" r="7" fill="#efeae0"/>
 </svg>
