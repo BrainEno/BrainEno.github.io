@@ -8,6 +8,7 @@
  * 详见：LICENSE, TERMS.md
  */
 import { gsap } from "gsap";
+import { boothArrival, craftStage, lineStage } from "./night";
 import { ScrollSmoother } from "gsap/ScrollSmoother";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import type { SectionId } from "../content/types";
@@ -1344,303 +1345,6 @@ function television(scope: HTMLElement, opts: ChoreographyOptions, desktop: bool
   };
 }
 
-function capabilitiesStage(scope: HTMLElement, desktop: boolean, reduce: boolean) {
-  const section = scope.querySelector<HTMLElement>("#capabilities");
-  if (!section) return;
-
-  const rows = gsap.utils.toArray<HTMLElement>(".cap-row", section);
-  let lastPlate = -1;
-  const drawPlate = (index: number) => {
-    if (reduce || index === lastPlate) return;
-    lastPlate = index;
-    const paths = section.querySelectorAll(`.cap-plate[data-plate-index="${index}"] .ep-d`);
-    if (!paths.length) return;
-    gsap.fromTo(
-      paths,
-      { strokeDashoffset: 1 },
-      { strokeDashoffset: 0, duration: 1.25, ease: "expo.out", stagger: 0.045, overwrite: true }
-    );
-  };
-
-  rows.forEach((row, index) => {
-    ScrollTrigger.create({
-      trigger: row,
-      start: "top 58%",
-      end: "bottom 58%",
-      onToggle: (self) => {
-        if (!self.isActive) return;
-        section.dispatchEvent(new CustomEvent("pf:cap-active", { detail: index }));
-        drawPlate(index);
-      },
-    });
-  });
-
-  if (reduce) return;
-
-  // Draw initial plate when Capabilities enters view.
-  ScrollTrigger.create({
-    trigger: section,
-    start: "top 75%",
-    once: true,
-    onEnter: () => drawPlate(Number(section.dataset.activeCap) || 0),
-  });
-
-  // Also redraw when user hovers/focuses a row on desktop.
-  const onRowEnter = (event: Event) => {
-    const target = (event.currentTarget as HTMLElement | null)?.dataset.capIndex;
-    const idx = Number(target);
-    if (Number.isInteger(idx)) drawPlate(idx);
-  };
-  rows.forEach((row) => row.addEventListener("mouseenter", onRowEnter));
-
-  // Subtle hairline sweeps on ledger dividers.
-  gsap.utils.toArray<HTMLElement>(".cap-ledger-rule", section).forEach((rule) => {
-    gsap.fromTo(
-      rule,
-      { scaleX: 0 },
-      {
-        scaleX: 1,
-        duration: 1.1,
-        ease: "expo.out",
-        scrollTrigger: { trigger: rule, start: "top 92%", once: true },
-      }
-    );
-  });
-
-  // Subtle 3D tilt on the specimen plate frame for desktop fine pointers.
-  const frame = section.querySelector<HTMLElement>(".cap-plate-frame");
-  let offTilt: (() => void) | undefined;
-  if (desktop && frame && window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
-    const rx = gsap.quickTo(frame, "rotationX", { duration: 0.8, ease: "power3.out" });
-    const ry = gsap.quickTo(frame, "rotationY", { duration: 0.8, ease: "power3.out" });
-    const onMove = (event: PointerEvent) => {
-      const rect = section.getBoundingClientRect();
-      if (!rect.width || !rect.height) return;
-      ry(((event.clientX - rect.left) / rect.width - 0.5) * 6);
-      rx(-((event.clientY - rect.top) / rect.height - 0.5) * 4);
-    };
-    const onLeave = () => {
-      rx(0);
-      ry(0);
-    };
-    section.addEventListener("pointermove", onMove, { passive: true });
-    section.addEventListener("pointerleave", onLeave);
-    offTilt = () => {
-      section.removeEventListener("pointermove", onMove);
-      section.removeEventListener("pointerleave", onLeave);
-    };
-  }
-
-  return () => {
-    rows.forEach((row) => row.removeEventListener("mouseenter", onRowEnter));
-    offTilt?.();
-  };
-}
-
-function methodStage(scope: HTMLElement, desktop: boolean, reduce: boolean) {
-  const section = scope.querySelector<HTMLElement>("#method");
-  if (!section) return;
-
-  const cadence = section.querySelector<HTMLElement>(".method-cadence");
-  if (reduce) {
-    if (cadence) cadence.classList.remove("is-pinned");
-    gsap.set(section.querySelectorAll(".method-principle-title .copy-word"), { opacity: 1 });
-    return;
-  }
-
-  // 1. Subtle velvet parallax on desktop.
-  const pleats = section.querySelector<HTMLElement>(".method-velvet");
-  if (desktop && pleats) {
-    gsap.fromTo(
-      pleats,
-      { xPercent: -2.5 },
-      {
-        xPercent: 2.5,
-        ease: "none",
-        scrollTrigger: {
-          trigger: section,
-          start: "top bottom",
-          end: "bottom top",
-          scrub: 0.6,
-        },
-      }
-    );
-  }
-
-  // 2. Clapper slate snaps shut once on entry with a brief vermilion edge flash.
-  const slate = section.querySelector<HTMLElement>(".method-slate");
-  const clapBar = section.querySelector<HTMLElement>(".method-clap-bar");
-  if (slate && clapBar) {
-    gsap.set(clapBar, { rotation: -10, transformOrigin: "0% 100%" });
-    gsap
-      .timeline({
-        scrollTrigger: { trigger: slate, start: "top 76%", once: true },
-      })
-      .to(clapBar, { rotation: 0, duration: 0.32, ease: "power4.in" })
-      .fromTo(
-        slate,
-        { boxShadow: "0 0 0 0 rgba(229, 81, 57, 0)" },
-        { boxShadow: "0 0 0 5px rgba(229, 81, 57, 0.48)", duration: 0.08, yoyo: true, repeat: 1 }
-      );
-  }
-
-  // 3. Reading thread & clause-by-clause principle lighting.
-  const principlesWrap = section.querySelector<HTMLElement>(".method-principles-wrap");
-  const threadFill = section.querySelector<HTMLElement>(".method-thread-fill");
-  const threadDot = section.querySelector<HTMLElement>(".method-thread-dot");
-  if (principlesWrap && threadFill && threadDot) {
-    gsap
-      .timeline({
-        scrollTrigger: {
-          trigger: principlesWrap,
-          start: "top 64%",
-          end: "bottom 60%",
-          scrub: 0.4,
-          invalidateOnRefresh: true,
-        },
-      })
-      .fromTo(threadFill, { scaleY: 0 }, { scaleY: 1, ease: "none" }, 0)
-      .fromTo(threadDot, { y: 0 }, { y: () => Math.max(0, principlesWrap.offsetHeight - 8), ease: "none" }, 0);
-  }
-
-  gsap.utils.toArray<HTMLElement>(".method-principle", section).forEach((item) => {
-    const words = item.querySelectorAll(".method-principle-title .copy-word");
-    if (!words.length) return;
-    gsap.fromTo(
-      words,
-      { opacity: 0.16 },
-      {
-        opacity: 1,
-        ease: "none",
-        duration: 0.3,
-        stagger: { each: 0.7 / words.length },
-        scrollTrigger: { trigger: item, start: "top 82%", end: "bottom 48%", scrub: true },
-      }
-    );
-  });
-
-  // 4. Workflow cadence: pinned Film Counter + line-art workflow plates on desktop;
-  //    clean stacked flow with stroke-draw reveals on mobile.
-  const steps = cadence ? gsap.utils.toArray<HTMLElement>(".method-step", cadence) : [];
-  const drawStepPlate = (stepEl: HTMLElement | undefined) => {
-    if (!stepEl) return;
-    const strokes = stepEl.querySelectorAll(".ep-d");
-    if (!strokes.length) return;
-    gsap.fromTo(
-      strokes,
-      { strokeDashoffset: 1 },
-      { strokeDashoffset: 0, duration: 1.1, ease: "expo.out", stagger: 0.04, overwrite: true }
-    );
-  };
-
-  if (cadence && steps.length > 1 && desktop) {
-    cadence.classList.add("is-pinned");
-    const strip = cadence.querySelector<HTMLElement>(".method-roll-strip");
-    const progFill = cadence.querySelector<HTMLElement>(".method-prog-fill");
-    const takeNo = cadence.querySelector<HTMLElement>(".method-take-no");
-    const ticks = gsap.utils.toArray<HTMLElement>(".method-prog-tick", cadence);
-    const total = steps.length;
-    let activeStep = 0;
-
-    gsap.set(steps[0], { autoAlpha: 1, y: 0 });
-    gsap.set(steps.slice(1), { autoAlpha: 0, y: 36 });
-
-    const setActiveStep = (next: number) => {
-      if (next === activeStep) return;
-      activeStep = next;
-      cadence.dataset.activeStep = String(next);
-      if (takeNo) takeNo.textContent = `TAKE 0${next + 1}/0${total}`;
-      steps.forEach((step, idx) => step.classList.toggle("is-active", idx === next));
-      ticks.forEach((tick, idx) => tick.classList.toggle("is-active", idx === next));
-      drawStepPlate(steps[next]);
-    };
-
-    ScrollTrigger.create({
-      trigger: cadence,
-      start: "top 72%",
-      once: true,
-      onEnter: () => drawStepPlate(steps[0]),
-    });
-
-    const tl = gsap.timeline({
-      defaults: { ease: "none" },
-      scrollTrigger: {
-        trigger: cadence,
-        start: "top top",
-        end: () => `+=${Math.round(window.innerHeight * (total - 0.55))}`,
-        pin: true,
-        pinType: pinType(),
-        scrub: 0.5,
-        anticipatePin: 1,
-        invalidateOnRefresh: true,
-        onUpdate: (self) => {
-          const next = Math.min(total - 1, Math.floor(self.progress * total * 0.999));
-          setActiveStep(next);
-        },
-      },
-    });
-
-    if (progFill) tl.fromTo(progFill, { scaleX: 0 }, { scaleX: 1, duration: total }, 0);
-    for (let i = 1; i < total; i += 1) {
-      const at = i - 1 + 0.62;
-      if (strip) tl.to(strip, { yPercent: -(100 / total) * i, duration: 0.38, ease: "power3.inOut" }, at);
-      tl.to(steps[i - 1], { autoAlpha: 0, y: -28, duration: 0.26, ease: "power3.in" }, at)
-        .to(steps[i], { autoAlpha: 1, y: 0, duration: 0.4, ease: "expo.out" }, at + 0.12);
-    }
-    tl.to({}, { duration: 0.01 }, total);
-  } else if (steps.length) {
-    if (cadence) cadence.classList.remove("is-pinned");
-    steps.forEach((step) => {
-      ScrollTrigger.create({
-        trigger: step,
-        start: "top 82%",
-        once: true,
-        onEnter: () => drawStepPlate(step),
-      });
-    });
-  }
-
-  // 5. Method -> Contact sheet-stack depth veil + elliptical lip flattening.
-  const veil = section.querySelector<HTMLElement>(".method-veil");
-  const contactEl = scope.querySelector<HTMLElement>("#contact");
-  if (veil && contactEl) {
-    gsap.fromTo(
-      veil,
-      { opacity: 0 },
-      {
-        opacity: desktop ? 0.58 : 0.42,
-        ease: "none",
-        scrollTrigger: { trigger: contactEl, start: "top 72%", end: "top 16%", scrub: true },
-      }
-    );
-  }
-  if (contactEl) {
-    gsap.fromTo(
-      contactEl,
-      { "--contact-lip": () => `${Math.round(window.innerWidth * (desktop ? 0.065 : 0.11))}px` },
-      {
-        "--contact-lip": "0px",
-        ease: "none",
-        scrollTrigger: {
-          trigger: contactEl,
-          start: "top bottom",
-          end: "top 14%",
-          scrub: true,
-          invalidateOnRefresh: true,
-        },
-      }
-    );
-  }
-
-  return () => {
-    if (cadence) {
-      cadence.classList.remove("is-pinned");
-      steps.forEach((step) => gsap.set(step, { clearProps: "opacity,visibility,transform" }));
-    }
-    if (contactEl) contactEl.style.removeProperty("--contact-lip");
-  };
-}
-
 function contact(scope: HTMLElement, desktop: boolean, reduce: boolean) {
   const rows = gsap.utils.toArray<HTMLElement>(".contact-reel-row", scope);
   if (reduce) {
@@ -1650,30 +1354,7 @@ function contact(scope: HTMLElement, desktop: boolean, reduce: boolean) {
     );
     return;
   }
-  const vw = () => window.innerWidth;
-  const vh = () => window.innerHeight;
-
-  // Arrival, scrubbed with the dive (the same scroll range): while the sheet is
-  // still a picture on the tube the bands slide in from opposite edges and the
-  // booth rises onto its mark. Kept short and gentle so the page reads as
-  // composed well before the camera passes the glass.
-  const arrive = gsap.timeline({
-    defaults: { ease: "none" },
-    scrollTrigger: { trigger: "#contact", start: "top 100%", end: "clamp(top top)", scrub: 0.6, invalidateOnRefresh: true },
-  });
-  rows.forEach((row, index) => {
-    arrive.fromTo(row, { x: () => vw() * (index % 2 ? -0.18 : 0.18) }, { x: 0, duration: 0.7, ease: "power3.out" }, 0);
-  });
-  arrive
-    .fromTo(
-      ".contact-booth",
-      { autoAlpha: 0, y: () => vh() * 0.1, scale: 0.9, rotation: desktop ? -2 : 0, transformOrigin: "50% 100%" },
-      { autoAlpha: 1, y: 0, scale: 1, rotation: 0, duration: 0.55, ease: "power3.out" },
-      0.05
-    )
-    .fromTo(".contact-booth-shadow", { autoAlpha: 0, scale: 0.4 }, { autoAlpha: 1, scale: 1, duration: 0.35, ease: "power2.out" }, 0.3)
-    // Rest of the dive: nothing left to arrive, the sheet just lands.
-    .to({}, { duration: 0.3 }, 0.7);
+  const arrival = boothArrival(scope);
 
   // Endless counter-running bands; scroll velocity briefly speeds them up.
   const loops = rows.map((row, index) => {
@@ -1719,6 +1400,7 @@ function contact(scope: HTMLElement, desktop: boolean, reduce: boolean) {
   });
 
   return () => {
+    arrival?.();
     ScrollTrigger.removeEventListener("scrollEnd", recoverToRestingSpeed);
     speedTweens.forEach(({ accelerate, recover }) => {
       accelerate.kill();
@@ -1800,8 +1482,8 @@ export function setupChoreography(opts: ChoreographyOptions) {
         else journeyFlow(scope, desktop, false, introScrub, touch);
       }
       const tvCleanup = television(scope, opts, desktop, touch, reduce);
-      const capCleanup = capabilitiesStage(scope, desktop, !policy.scrollTransforms);
-      const methodCleanup = methodStage(scope, desktop, !policy.scrollTransforms);
+      const capCleanup = craftStage(scope, !policy.scrollTransforms, pinType());
+      const methodCleanup = lineStage(scope, desktop, !policy.scrollTransforms, pinType());
       const contactCleanup = contact(scope, desktop, !policy.ambientLoops);
       sectionTracking(opts);
       // The dive writes matrices straight to the DOM (not through tweens), so

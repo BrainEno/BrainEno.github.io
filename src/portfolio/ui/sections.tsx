@@ -9,7 +9,6 @@
  */
 "use client";
 
-import Link from "next/link";
 import { memo, useEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
 import TvShowreel from "./TvShowreel";
 import { Img } from "./Img";
@@ -21,7 +20,8 @@ import { PhoneBoothModel } from "./PhoneBoothModel";
 import { WorkTitle } from "./WorkTitle";
 import { ArrowIcon } from "./Arrow";
 import { containsPoint } from "./tv-transition";
-import { CapabilityPlatesSvg, MethodStepPlate } from "./EditorialPlates";
+import { Words } from "./Words";
+import { coilPath } from "../night/coil";
 
 type SectionProps<K extends keyof PortfolioContent> = {
   lang: Language;
@@ -87,24 +87,6 @@ export const Hero = memo(function Hero({ lang, content, name }: SectionProps<"he
     </section>
   );
 });
-
-/** Split copy into spans the scroll choreography can light up one by one.
- *  Latin text breaks on words; CJK text (no spaces) breaks after punctuation
- *  so each clause reads as a unit instead of a per-character flicker. */
-export function Words({ text }: { text: string }) {
-  const cjk = /[\u3400-\u9fff]/.test(text);
-  const parts = cjk ? text.split(/(?<=[，。、；：！？—）」』])/) : text.split(/\s+/);
-  return (
-    <>
-      {parts.filter(Boolean).map((part, index) => (
-        <span key={index} className="copy-word">
-          {part}
-          {cjk ? "" : " "}
-        </span>
-      ))}
-    </>
-  );
-}
 
 /** First sentence of the biography becomes the lead, the rest the body. */
 function splitLead(text: string): [string, string] {
@@ -761,6 +743,7 @@ function softCase(text: string) {
  * kept underneath as the pre-WebGL / no-WebGL state.
  */
 const BOOTH_MODEL_SRC = asset("/gltfs/telephone.glb");
+const BOOTH_CORD = coilPath(1000, 20);
 
 function ContactBooth({
   fallback,
@@ -773,6 +756,22 @@ function ContactBooth({
 }) {
   return (
     <div className="contact-booth" aria-hidden="true">
+      {/* Night scene around the booth: the cord from "The line", a street lamp,
+          its pool of light and the wet-ground reflection. */}
+      <svg className="booth-cord" viewBox="0 0 1000 40" preserveAspectRatio="xMaxYMid slice">
+        <path className="booth-cord-off" d={BOOTH_CORD} />
+        <path className="booth-cord-on" d={BOOTH_CORD} pathLength={1} />
+      </svg>
+      <span className="booth-beam" />
+      <span className="booth-halo" />
+      <span className="booth-pool" />
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img className="booth-reflection" src={asset(fallback)} alt="" loading="lazy" />
+      <span className="booth-waves">
+        <i />
+        <i />
+        <i />
+      </span>
       <span className="contact-booth-shadow" />
       <div ref={ringRef} className="contact-booth-ring">
         <div className="contact-booth-float">
@@ -783,329 +782,6 @@ function ContactBooth({
     </div>
   );
 }
-
-export const Capabilities = memo(function Capabilities({
-  lang,
-  content,
-  works,
-}: SectionProps<"capabilities"> & { works: PortfolioContent["works"]["items"] }) {
-  const zh = lang === "zh";
-  const [activeIndex, setActiveIndex] = useState(0);
-  const sectionRef = useRef<HTMLElement>(null);
-  const workIds = new Set(works.map((work) => work.id));
-  const items = content.items;
-  const activeItem = items[activeIndex] ?? items[0];
-
-  useEffect(() => {
-    const el = sectionRef.current;
-    if (!el) return;
-    const onActive = (event: Event) => {
-      const idx = (event as CustomEvent<number>).detail;
-      if (typeof idx === "number" && idx >= 0 && idx < items.length) {
-        setActiveIndex((current) => (current === idx ? current : idx));
-      }
-    };
-    el.addEventListener("pf:cap-active", onActive);
-    return () => el.removeEventListener("pf:cap-active", onActive);
-  }, [items.length]);
-
-  const hoverCapable = () =>
-    typeof window !== "undefined" && window.matchMedia("(hover: hover) and (pointer: fine)").matches;
-
-  const labels = zh
-    ? { deliver: "典型交付", fit: "适用场景", boundary: "能力边界", stack: "常用工具", ref: "对应作品" }
-    : { deliver: "Deliverables", fit: "Fits when", boundary: "Scope edge", stack: "Toolbelt", ref: "Work ref" };
-
-  return (
-    <section
-      id="capabilities"
-      ref={sectionRef}
-      className="capabilities"
-      data-active-cap={activeIndex}
-      aria-label={t(content.heading, lang)}
-    >
-      <span className="cap-edge" aria-hidden="true" />
-      <div className="cap-grain" aria-hidden="true" />
-      <div className="cap-inner">
-        <header className="cap-head">
-          <p className={cx("cap-kicker", zh && "is-zh")}>{t(content.kicker, lang)}</p>
-          <h2 className={cx("cap-title", zh && "is-zh")}>
-            {zh ? (
-              <>
-                <span>{t(content.heading, lang)}</span>
-                <span className="cap-title-dot" aria-hidden="true">.</span>
-              </>
-            ) : (
-              <>
-                <span>{content.headingDisplay}</span>{" "}
-                <em className="cap-title-accent">{content.headingAccent}</em>
-              </>
-            )}
-          </h2>
-          <p className={cx("cap-lead", zh && "is-zh")}>{t(content.lead, lang)}</p>
-        </header>
-
-        <div className="cap-body">
-          <aside className="cap-plate-col" aria-hidden="true">
-            <div className="cap-plate-persp">
-              <div className="cap-plate-frame">
-                <span className="cap-crop cap-crop-tl" />
-                <span className="cap-crop cap-crop-tr" />
-                <span className="cap-crop cap-crop-bl" />
-                <span className="cap-crop cap-crop-br" />
-                <div className="cap-plate-meta">
-                  <span>
-                    PLATE {String(activeIndex + 1).padStart(2, "0")} / {String(items.length).padStart(2, "0")}
-                  </span>
-                  <span className="cap-plate-live">
-                    <i /> ON AIR
-                  </span>
-                </div>
-                <CapabilityPlatesSvg activeIndex={activeIndex} />
-                <p className="cap-plate-caption">
-                  {activeItem?.plateCaption
-                    ? t(activeItem.plateCaption, lang)
-                    : `FIG.${String(activeIndex + 1).padStart(2, "0")}`}
-                </p>
-              </div>
-            </div>
-          </aside>
-
-          <ol className="cap-list">
-            {items.map((item, index) => {
-              const isActive = index === activeIndex;
-              const hasProof = Boolean(item.workId && workIds.has(item.workId));
-              return (
-                <li
-                  key={item.id}
-                  className={cx("cap-row", isActive && "is-active", zh && "is-zh")}
-                  data-cap-index={index}
-                  onMouseEnter={() => {
-                    if (hoverCapable()) setActiveIndex(index);
-                  }}
-                  onFocus={() => setActiveIndex(index)}
-                >
-                  <div className="cap-row-top">
-                    <span className="cap-row-index">№ {String(index + 1).padStart(2, "0")}</span>
-                    <span className={cx("cap-row-sub", zh && "is-zh")}>{t(item.subtitle, lang)}</span>
-                  </div>
-                  <h3 className="cap-row-title">
-                    <span className="cap-row-title-u">{t(item.title, lang)}</span>
-                  </h3>
-                  <p className={cx("cap-row-summary", zh && "is-zh")}>{t(item.summary, lang)}</p>
-
-                  <dl className="cap-ledger">
-                    {item.deliverables && item.deliverables.length > 0 ? (
-                      <div className="cap-ledger-row">
-                        <i className="cap-ledger-rule" aria-hidden="true" />
-                        <dt className={cx(zh && "is-zh")}>{labels.deliver}</dt>
-                        <dd>
-                          <ul className="cap-deliver-list">
-                            {item.deliverables.map((entry, entryIndex) => (
-                              <li key={entryIndex} className={cx(zh && "is-zh")}>
-                                {t(entry, lang)}
-                              </li>
-                            ))}
-                          </ul>
-                        </dd>
-                      </div>
-                    ) : null}
-                    {item.fit ? (
-                      <div className="cap-ledger-row">
-                        <i className="cap-ledger-rule" aria-hidden="true" />
-                        <dt className={cx(zh && "is-zh")}>{labels.fit}</dt>
-                        <dd className={cx(zh && "is-zh")}>{t(item.fit, lang)}</dd>
-                      </div>
-                    ) : null}
-                    {item.boundary ? (
-                      <div className="cap-ledger-row">
-                        <i className="cap-ledger-rule" aria-hidden="true" />
-                        <dt className={cx(zh && "is-zh")}>{labels.boundary}</dt>
-                        <dd className={cx("cap-ledger-boundary", zh && "is-zh")}>
-                          {t(item.boundary, lang)}
-                        </dd>
-                      </div>
-                    ) : null}
-                    <div className="cap-ledger-row">
-                      <i className="cap-ledger-rule" aria-hidden="true" />
-                      <dt className={cx(zh && "is-zh")}>{labels.stack}</dt>
-                      <dd className="cap-ledger-stack">{item.stack.join(" / ")}</dd>
-                    </div>
-                  </dl>
-
-                  {hasProof && item.workId ? (
-                    <div className="cap-row-proof-wrap">
-                      <Link
-                        href={`/works/${item.workId}/`}
-                        className={cx("cap-proof", zh && "is-zh")}
-                        data-cursor="link"
-                      >
-                        <span>
-                          {labels.ref} ↳ {t(item.proofLabel, lang)}
-                        </span>
-                        <span className="cap-proof-arrow" aria-hidden="true">
-                          <ArrowIcon />
-                        </span>
-                      </Link>
-                    </div>
-                  ) : null}
-                </li>
-              );
-            })}
-          </ol>
-        </div>
-      </div>
-    </section>
-  );
-});
-
-export const Method = memo(function Method({ lang, content }: SectionProps<"method">) {
-  const zh = lang === "zh";
-  const outLabel = zh ? "阶段产出" : "Deliverable";
-
-  return (
-    <section id="method" className="method" aria-label={t(content.heading, lang)}>
-      <div className="method-velvet" aria-hidden="true" />
-      <div className="method-spotlight" aria-hidden="true" />
-      <div className="method-grain" aria-hidden="true" />
-      <div className="method-veil" aria-hidden="true" />
-
-      <div className="method-inner">
-        <div className="method-slate-wrap">
-          <div className="method-slate">
-            <div className="method-clap-bar" aria-hidden="true" />
-            <div className="method-slate-meta">
-              <span>PROD. BRAINENO</span>
-              <span>SCENE 04 · TAKE 01</span>
-              <span className={cx("method-kicker", zh && "is-zh")}>{t(content.kicker, lang)}</span>
-            </div>
-
-            <header className="method-head">
-              <h2 className={cx("method-title", zh && "is-zh")}>
-                {zh ? (
-                  <>
-                    <span>{t(content.heading, lang)}</span>
-                    <span className="method-title-dot" aria-hidden="true">.</span>
-                  </>
-                ) : (
-                  <>
-                    <span>{content.headingDisplay}</span>{" "}
-                    <em className="method-title-accent">{content.headingAccent}</em>
-                  </>
-                )}
-              </h2>
-              <p className={cx("method-lead", zh && "is-zh")}>{t(content.lead, lang)}</p>
-            </header>
-
-            <dl className="method-specs">
-              {content.specs.map((spec, index) => (
-                <div key={index} className="method-spec-row">
-                  <dt className={cx(zh && "is-zh")}>{t(spec.label, lang)}</dt>
-                  <dd className={cx(zh && "is-zh")}>{t(spec.value, lang)}</dd>
-                </div>
-              ))}
-            </dl>
-          </div>
-        </div>
-
-        <div className="method-principles-wrap">
-          <div className="method-thread" aria-hidden="true">
-            <i className="method-thread-fill" />
-            <i className="method-thread-dot" />
-          </div>
-          <ol className="method-principles">
-            {content.principles.map((item) => (
-              <li key={item.index} className={cx("method-principle", zh && "is-zh")}>
-                <span className="method-principle-index">
-                  <i className="method-crimson-dot" aria-hidden="true" />
-                  P/{item.index}
-                </span>
-                <h3 className="method-principle-title">
-                  <Words text={t(item.title, lang)} />
-                </h3>
-                <p className="method-principle-body">{t(item.body, lang)}</p>
-              </li>
-            ))}
-          </ol>
-        </div>
-
-        <div className="method-cadence" data-active-step="0">
-          <div className="method-cadence-in">
-            <div className="method-cadence-top">
-              <p className={cx("method-steps-label", zh && "is-zh")}>{t(content.stepsLabel, lang)}</p>
-              <span className="method-take-no" aria-live="polite">
-                TAKE 01/{String(content.steps.length).padStart(2, "0")}
-              </span>
-            </div>
-
-            <div className="method-cadence-main">
-              <div className="method-roll" aria-hidden="true">
-                <div className="method-roll-strip">
-                  {content.steps.map((step) => (
-                    <span key={step.index}>{step.index}</span>
-                  ))}
-                </div>
-              </div>
-
-              <ol className="method-steps">
-                {content.steps.map((step, index) => (
-                  <li
-                    key={step.index}
-                    className={cx("method-step", index === 0 && "is-active", zh && "is-zh")}
-                    data-step-index={index}
-                  >
-                    <div className="method-step-plate" aria-hidden="true">
-                      <MethodStepPlate index={index} />
-                    </div>
-                    <div className="method-step-copy">
-                      <span className="method-step-index">
-                        SC.{step.index} / {String(content.steps.length).padStart(2, "0")}
-                      </span>
-                      <h3 className="method-step-title">{t(step.title, lang)}</h3>
-                      <p className="method-step-detail">{t(step.detail, lang)}</p>
-                      <span className="method-step-deliverable">
-                        <em className={cx("method-step-deliverable-k", zh && "is-zh")}>{outLabel}</em>
-                        <span>{t(step.deliverable, lang)}</span>
-                      </span>
-                    </div>
-                  </li>
-                ))}
-              </ol>
-            </div>
-
-            <div className="method-prog" aria-hidden="true">
-              <div className="method-prog-track">
-                <i className="method-prog-fill" />
-              </div>
-              <ol className="method-prog-ticks">
-                {content.steps.map((step, index) => (
-                  <li key={step.index} className={cx("method-prog-tick", index === 0 && "is-active")}>
-                    <b>{step.index}</b>
-                    <span className={cx(zh && "is-zh")}>{t(step.title, lang)}</span>
-                  </li>
-                ))}
-              </ol>
-            </div>
-          </div>
-        </div>
-
-        <div className="method-dial" aria-hidden="true">
-          <div className="method-dial-dot">
-            <i />
-            <i />
-            <i />
-          </div>
-          <p className={cx("method-dial-title", zh && "is-zh")}>
-            {zh ? "准备好聊聊你的项目了吗？" : "Ready to talk about your project?"}
-          </p>
-          <p className={cx("method-dial-sub", zh && "is-zh")}>
-            {zh ? "继续向下，拨通电话亭" : "Scroll down to pick up the line"}
-          </p>
-        </div>
-      </div>
-    </section>
-  );
-});
 
 function LocalClock() {
   const [clock, setClock] = useState("GMT+8");
@@ -1159,6 +835,7 @@ export const Contact = memo(function Contact({ lang, content }: SectionProps<"co
     <section id="contact" className="contact">
       <div className="contact-inner">
         <div className="contact-stage">
+          <span className="contact-ground" aria-hidden="true" />
           <h2 className="sr-only">{lines.join(" ")}</h2>
           {/* Decorative repetition: hidden from the accessibility tree, the link
               borrows its name from the address it opens. */}

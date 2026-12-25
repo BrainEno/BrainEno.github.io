@@ -31,14 +31,15 @@ import { openTheater, type TheaterHandle } from "../scroll/theater";
 import { focusAfterReveal } from "./focus-after-reveal";
 import { cx } from "./cx";
 import {
-  Capabilities,
   Contact,
   Hero,
   Journey,
-  Method,
   Works,
   videoAtPoint,
 } from "./sections";
+
+import { Capabilities } from "./NightCraft";
+import { Method } from "./NightLine";
 
 import { useLanguage, changeLanguage } from "./useLanguage";
 
