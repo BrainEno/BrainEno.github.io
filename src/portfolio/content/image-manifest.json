@@ -259,6 +259,28 @@
         }
       ]
     },
+    "/images/works/red-room-link-detail.webp": {
+      "width": 1280,
+      "height": 814,
+      "quality": 78,
+      "variants": [
+        {
+          "type": "image/webp",
+          "srcSet": "/images/opt/works-red-room-link-detail-480.53bfbd77.webp 480w, /images/opt/works-red-room-link-detail-800.53bfbd77.webp 800w, /images/opt/works-red-room-link-detail-1200.53bfbd77.webp 1200w"
+        }
+      ]
+    },
+    "/images/works/red-room-link-poster.webp": {
+      "width": 1280,
+      "height": 814,
+      "quality": 78,
+      "variants": [
+        {
+          "type": "image/webp",
+          "srcSet": "/images/opt/works-red-room-link-poster-480.576ce07e.webp 480w, /images/opt/works-red-room-link-poster-800.576ce07e.webp 800w, /images/opt/works-red-room-link-poster-1200.576ce07e.webp 1200w"
+        }
+      ]
+    },
     "/images/works/scribeforge-detail.webp": {
       "width": 1028,
       "height": 681,

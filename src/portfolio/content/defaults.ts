@@ -117,6 +117,39 @@ export const defaultContent: PortfolioContent = {
       // `year` holds the repository start date or project date label; `credit`
       // holds the stack shown after the separator.
       {
+        id: "red-room-link",
+        title: { zh: "红房间连连看", en: "The Red Room Link" },
+        year: "2026.12.08",
+        credit: { zh: "React · TypeScript · Tauri · PWA", en: "React · TypeScript · Tauri · PWA" },
+        updatedAt: "2026-12-24",
+        image: {
+          src: "/images/works/red-room-link-poster.webp",
+          alt: {
+            zh: "红房间连连看的角色配对主棋盘界面",
+            en: "The Red Room Link character-matching board in play",
+          },
+        },
+        video: {
+          src: "/videos/red-room-link-film.mp4",
+          previewSrc: "/videos/red-room-link-film.mp4",
+          poster: "/images/works/red-room-link-poster.webp",
+        },
+        url: "https://github.com/BrainEno/lynchian-character-match-game",
+        liveUrl: "https://lynch-match.netlify.app",
+        isPrivate: false,
+        description: {
+          zh: "以大卫·林奇作品氛围为灵感的跨平台角色主题小游戏合集。包含 50 关连连看主线（13 种棋盘机制与 70 位角色）、档案指认、红房间翻牌、一桩命案推理与每日梦境挑战，支持 Web（PWA 离线）、Tauri 2 桌面端与移动端。",
+          en: "A cross-platform mini-game collection inspired by the atmosphere of David Lynch's films and Twin Peaks. Features a 50-stage tile-matching campaign across 13 board mechanics and 70 characters, dossier quizzes, Red Room memory tables, 3-clue murder mysteries, and daily dreams — running offline as a PWA, Tauri 2 desktop app, and mobile build.",
+        },
+        detailImages: [{
+          src: "/images/works/red-room-link-detail.webp",
+          alt: {
+            zh: "红房间连连看的首页模式总览与收藏入口",
+            en: "The Red Room Link home menu showing all game modes",
+          },
+        }],
+      },
+      {
         id: "elysium-player",
         title: { zh: "Elysium Player", en: "Elysium Player" },
         year: "2026.04.22",
