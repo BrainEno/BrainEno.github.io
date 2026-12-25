@@ -434,12 +434,14 @@ export default function TvShowreel({
       setIsPlaying(false);
     };
     video.addEventListener("play", onPlay);
+    video.addEventListener("playing", onPlay);
     video.addEventListener("pause", onPause);
     return () => {
       video.removeEventListener("play", onPlay);
+      video.removeEventListener("playing", onPlay);
       video.removeEventListener("pause", onPause);
     };
-  }, [active?.id, shown?.videoSrc]);
+  }, [active?.id, shown?.id, shown?.videoSrc]);
 
   const isVideoWork = Boolean(shown?.videoSrc) && !(shown?.videoSrc && broken[shown.videoSrc]);
   const posterSrc = shown?.videoPoster ?? shown?.src;
@@ -467,11 +469,12 @@ export default function TvShowreel({
   /*
    * Direct playback for the active video channel.
    *
-   * The index previews after the short channel-lock beat; theater waits for
-   * its longer opening move. The shown id must match the active id so a video
-   * from the previous channel never starts during the snow transition. If the
-   * browser blocks autoplay, the TV's own native play button remains available;
-   * no repeated retry loop is created.
+   * The index previews right after the channel locks; theater waits for its
+   * longer opening move. The shown id must match the active id so a video from
+   * the previous channel never starts during the snow transition. On mobile
+   * browsers, muted + inline attributes are synced directly onto the DOM node
+   * and playback retries cleanly once media frames arrive (`canplay`) or on
+   * the next touch gesture if autoplay was initially blocked.
    */
   useEffect(() => {
     const video = videoRef.current;
@@ -485,43 +488,95 @@ export default function TvShowreel({
     // The viewer stopped this channel: respect it until a new channel starts.
     if (userPausedRef.current) return;
 
+    // Mobile Safari / WebViews require muted + playsinline attributes on the
+    // element itself before `play()` so muted autoplay is permitted.
+    video.defaultMuted = true;
+    video.muted = true;
+    video.playsInline = true;
+    video.setAttribute("muted", "");
+    video.setAttribute("playsinline", "");
+    video.setAttribute("webkit-playsinline", "");
+
     let cancelled = false;
+    let canPlayBound = false;
+    let gestureBound = false;
     const channelToken = transitionEpochRef.current.current();
     const playbackToken = playbackEpochRef.current.next();
 
-    const start = () => {
-      if (
-        cancelled ||
-        !ownsPlaybackResult(transitionEpochRef.current, channelToken, playbackEpochRef.current, playbackToken) ||
-        userPausedRef.current ||
-        !video.paused
-      ) return;
+    const removeGestureRetry = () => {
+      if (!gestureBound) return;
+      gestureBound = false;
+      window.removeEventListener("touchstart", onGestureRetry);
+      window.removeEventListener("pointerdown", onGestureRetry);
+      window.removeEventListener("touchend", onGestureRetry);
+    };
 
+    const removeCanPlayRetry = () => {
+      if (!canPlayBound) return;
+      canPlayBound = false;
+      video.removeEventListener("canplay", onCanPlayRetry);
+      video.removeEventListener("loadeddata", onCanPlayRetry);
+    };
+
+    const canAttempt = () =>
+      !cancelled &&
+      ownsPlaybackResult(transitionEpochRef.current, channelToken, playbackEpochRef.current, playbackToken) &&
+      !userPausedRef.current;
+
+    const start = () => {
+      if (!canAttempt() || !video.paused) return;
+
+      video.defaultMuted = true;
       video.muted = true;
-      // Cleared on the attempt itself rather than in the effect body: a
-      // synchronous setState here would cascade an extra render per channel.
+      video.playsInline = true;
       setAutoplayFailed(false);
 
       void video
         .play()
         .then(() => {
-          if (cancelled || !ownsPlaybackResult(transitionEpochRef.current, channelToken, playbackEpochRef.current, playbackToken)) return;
+          if (!canAttempt()) return;
+          removeCanPlayRetry();
+          removeGestureRetry();
           setIsPlaying(true);
           setAutoplayFailed(false);
         })
         .catch(() => {
-          if (cancelled || !ownsPlaybackResult(transitionEpochRef.current, channelToken, playbackEpochRef.current, playbackToken)) return;
+          if (!canAttempt()) return;
           setIsPlaying(false);
+          if (video.readyState < 2 && !canPlayBound) {
+            canPlayBound = true;
+            video.addEventListener("canplay", onCanPlayRetry, { once: true });
+            video.addEventListener("loadeddata", onCanPlayRetry, { once: true });
+            return;
+          }
           setAutoplayFailed(true);
+          if (!gestureBound) {
+            gestureBound = true;
+            window.addEventListener("touchstart", onGestureRetry, { passive: true, once: true });
+            window.addEventListener("pointerdown", onGestureRetry, { passive: true, once: true });
+            window.addEventListener("touchend", onGestureRetry, { passive: true, once: true });
+          }
         });
     };
 
+    const onCanPlayRetry = () => {
+      removeCanPlayRetry();
+      start();
+    };
+
+    const onGestureRetry = () => {
+      removeGestureRetry();
+      start();
+    };
+
     const isTouch = window.matchMedia("(hover: none), (pointer: coarse)").matches;
-    const delay = window.setTimeout(start, autoplay ? 380 : isTouch ? 400 : 120);
+    const delay = window.setTimeout(start, autoplay ? 380 : isTouch ? 40 : 120);
 
     return () => {
       cancelled = true;
       window.clearTimeout(delay);
+      removeCanPlayRetry();
+      removeGestureRetry();
     };
   }, [activeId, autoplay, isVideoWork, shown?.id]);
 
@@ -574,15 +629,13 @@ export default function TvShowreel({
         <div ref={pictureRef} className="tv-picture">
           {isVideoWork ? (
             <video
+              key={shown?.id ?? "video"}
               ref={videoRef}
               id="tv-video"
               className="tv-cover tv-video"
               src={shown?.videoSrc ? asset(shown.videoSrc) : undefined}
               poster={posterSrc ? asset(posterSrc) : undefined}
-              /* `metadata` instead of `auto`: `auto` starts pulling the clip the
-                 moment the work is selected (megaoctets on a phone, before any
-                 gesture). `play()` still fetches what it needs. */
-              preload="metadata"
+              preload={videoReady ? "auto" : "metadata"}
               muted
               loop
               playsInline

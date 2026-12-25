@@ -213,7 +213,7 @@ test("mobile TV keeps the active row synced with the screen and clear of the gla
       return null;
     };
 
-    const sampleIndices = [0, Math.floor(rowCount / 2), rowCount - 1];
+    const sampleIndices = [0, 1, Math.floor(rowCount / 2), rowCount - 1];
     let previousShownId = "";
     for (const targetIndex of sampleIndices) {
       let settled = null;
@@ -223,6 +223,24 @@ test("mobile TV keeps the active row synced with the screen and clear of the gla
       }
       expect(settled, `Mobile TV did not settle on channel ${targetIndex}`).not.toBeNull();
       expect(settled.shownId).not.toBe(previousShownId);
+      if (targetIndex === 0 || targetIndex === 1) {
+        await expect
+          .poll(
+            () =>
+              page.evaluate(() => {
+                const rig = document.querySelector(".tv-active-rig");
+                const video = document.querySelector("#tv-video");
+                return Boolean(
+                  rig?.getAttribute("data-playing") === "true" &&
+                    video &&
+                    !video.paused &&
+                    video.muted
+                );
+              }),
+            { timeout: 6000, message: `Mobile TV video did not autoplay on channel ${targetIndex}` }
+          )
+          .toBe(true);
+      }
       previousShownId = settled.shownId;
     }
 

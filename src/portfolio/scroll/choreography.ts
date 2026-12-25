@@ -1122,7 +1122,8 @@ function television(scope: HTMLElement, opts: ChoreographyOptions, desktop: bool
     const stageRect = stageEl.getBoundingClientRect();
     const rowRects = rows.map((row) => row.getBoundingClientRect());
     const tunerY = stageRect.top + stageRect.height * 0.42;
-    const index = nearestRowIndex(tunerY, rowRects);
+    const edgePad = Math.max(48, Math.round(stageRect.height * 0.16));
+    const index = nearestRowIndex(tunerY, rowRects, edgePad);
 
     if (lockImmediately) mobileChannel.lockNow(index);
     else mobileChannel.update(index);
