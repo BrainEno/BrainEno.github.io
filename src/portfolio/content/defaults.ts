@@ -150,32 +150,6 @@ export const defaultContent: PortfolioContent = {
         }],
       },
       {
-        id: "elysium-player",
-        title: { zh: "Elysium Player", en: "Elysium Player" },
-        year: "2026.04.22",
-        credit: { zh: "Flutter · Dart · 本地优先", en: "Flutter · Dart · Local-first" },
-        updatedAt: "2026-11-20",
-        image: {
-          src: "/images/works/lyric-forge-ktv-poster.webp",
-          alt: { zh: "沿河灯火的歌词校对界面", en: "Lyric editor for Riverside Lights" },
-        },
-        video: {
-          src: "/videos/lyric-forge-ktv-film.mp4",
-          previewSrc: "/videos/lyric-forge-ktv-film.mp4",
-          poster: "/images/works/lyric-forge-ktv-poster.webp",
-        },
-        url: "https://github.com/BrainEno/ElysiumPlayer",
-        isPrivate: false,
-        description: {
-          zh: "本地优先的 KTV 歌词编排与伴唱桌面应用：提供本地工程管理、逐字时间轴打轴与伴奏对齐，单机离线运行，无需服务端依赖。",
-          en: "A local-first desktop KTV authoring and accompaniment studio: local project workspace, syllable-level lyric timing, and backing-track sync running entirely offline with zero server dependency.",
-        },
-        detailImages: [{
-          src: "/images/works/lyric-forge-ktv-detail.webp",
-          alt: { zh: "Elysium Player 的本地工程列表", en: "Local projects in Elysium Player" },
-        }],
-      },
-      {
         id: "sureshot-archive",
         title: { zh: "SureShot Archive", en: "SureShot Archive" },
         year: "2026",
@@ -210,6 +184,32 @@ export const defaultContent: PortfolioContent = {
             },
           },
         ],
+      },
+      {
+        id: "elysium-player",
+        title: { zh: "Elysium Player", en: "Elysium Player" },
+        year: "2026.04.22",
+        credit: { zh: "Flutter · Dart · 本地优先", en: "Flutter · Dart · Local-first" },
+        updatedAt: "2026-11-20",
+        image: {
+          src: "/images/works/lyric-forge-ktv-poster.webp",
+          alt: { zh: "沿河灯火的歌词校对界面", en: "Lyric editor for Riverside Lights" },
+        },
+        video: {
+          src: "/videos/lyric-forge-ktv-film.mp4",
+          previewSrc: "/videos/lyric-forge-ktv-film.mp4",
+          poster: "/images/works/lyric-forge-ktv-poster.webp",
+        },
+        url: "https://github.com/BrainEno/ElysiumPlayer",
+        isPrivate: false,
+        description: {
+          zh: "本地优先的 KTV 歌词编排与伴唱桌面应用：提供本地工程管理、逐字时间轴打轴与伴奏对齐，单机离线运行，无需服务端依赖。",
+          en: "A local-first desktop KTV authoring and accompaniment studio: local project workspace, syllable-level lyric timing, and backing-track sync running entirely offline with zero server dependency.",
+        },
+        detailImages: [{
+          src: "/images/works/lyric-forge-ktv-detail.webp",
+          alt: { zh: "Elysium Player 的本地工程列表", en: "Local projects in Elysium Player" },
+        }],
       },
       {
         id: "book-management-system",
