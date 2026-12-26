@@ -4,11 +4,11 @@
  * blue hour the television stands in.
  */
 .pf {
-  --night-sky: #020b26;
-  --night-deep: #02050f;
+  --night-sky: #0e0d0c;
+  --night-deep: #0e0d0c;
   --night-ink: #f3eee2;
-  --night-soft: rgba(243, 238, 226, 0.68);
-  --night-faint: rgba(243, 238, 226, 0.45);
+  --night-soft: rgba(243, 238, 226, 0.72);
+  --night-faint: rgba(243, 238, 226, 0.46);
   --night-rule: rgba(243, 238, 226, 0.14);
   --lamp: #f5d48a;
 }
@@ -17,7 +17,7 @@
 .capabilities {
   position: relative;
   z-index: 2;
-  background: linear-gradient(180deg, var(--night-sky) 0%, #030a1f 55%, var(--night-deep) 100%);
+  background: #0e0d0c;
   color: var(--night-ink);
 }
 
@@ -145,7 +145,7 @@
 .ln-cord, .ln-pulse { display: none; }
 .ln-steps { list-style: none; margin: 0; padding: 0; }
 .method-step { position: relative; padding: 36px 0 48px 40px; border-left: 2px dotted var(--night-rule); }
-.ln-lamp { position: absolute; left: -8px; top: 40px; width: 14px; height: 14px; border-radius: 50%; background: #1b2340; transition: background 0.2s, box-shadow 0.4s; }
+.ln-lamp { position: absolute; left: -8px; top: 40px; width: 14px; height: 14px; border-radius: 50%; background: #26262a; transition: background 0.2s, box-shadow 0.4s; }
 .is-lit > .ln-lamp { background: #fff3d2; box-shadow: 0 0 0 5px rgba(245, 212, 138, 0.18), 0 0 46px 14px rgba(245, 212, 138, 0.4); animation: lamp-strike 0.6s steps(1); }
 .ln-cone { display: none; }
 .ln-plate { width: min(100%, 300px); height: 160px; margin-bottom: 24px; opacity: 0.3; transition: opacity 0.6s; }
@@ -186,7 +186,7 @@
 .pf .contact {
   --contact-bg: var(--night-deep);
   color: var(--night-ink);
-  background: linear-gradient(180deg, var(--night-deep) 0%, #050c24 62%, #07102b 74%, #02040b 100%);
+  background: linear-gradient(180deg, #0e0d0c 0%, #141312 62%, #181715 74%, #0e0d0c 100%);
   box-shadow: none;
 }
 .contact .contact-reel { color: var(--night-ink); }
@@ -200,7 +200,7 @@
 .contact-booth { --lit: 1; }
 .contact-booth-float { filter: brightness(calc(0.04 + var(--lit) * 0.96)); }
 .booth-halo, .booth-beam, .booth-pool, .booth-waves, .booth-reflection, .booth-cord { position: absolute; pointer-events: none; }
-.booth-halo { z-index: 0; inset: -14% -70%; background: radial-gradient(closest-side, rgba(96, 126, 255, 0.2), rgba(96, 126, 255, 0) 100%); }
+.booth-halo { z-index: 0; inset: -14% -70%; background: radial-gradient(closest-side, rgba(245, 212, 138, 0.14), rgba(245, 212, 138, 0) 100%); }
 .booth-beam { z-index: 0; left: -55%; right: -55%; bottom: 1%; height: 132%; clip-path: polygon(44% 0, 56% 0, 100% 100%, 0 100%); background: linear-gradient(180deg, rgba(255, 214, 148, 0.34), rgba(255, 214, 148, 0.07) 80%, rgba(255, 214, 148, 0.02)); filter: blur(3px); }
 .booth-pool { z-index: 0; left: -58%; right: -58%; bottom: -5%; height: 11%; border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 208, 135, 0.42), rgba(255, 208, 135, 0)); }
 .booth-reflection { z-index: 0; top: 96.4%; left: 0; width: 100%; height: 100%; object-fit: contain; transform: scaleY(-1); filter: blur(3px) saturate(1.2); -webkit-mask-image: linear-gradient(0deg, rgba(0, 0, 0, 0.32), transparent 24%); mask-image: linear-gradient(0deg, rgba(0, 0, 0, 0.32), transparent 24%); }

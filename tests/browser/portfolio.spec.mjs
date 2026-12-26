@@ -318,7 +318,7 @@ test("capabilities and method sections follow works and private book system expo
     await expect(page.locator("#method .method-principle")).toHaveCount(3);
     await expect(page.locator("#method .method-step")).toHaveCount(4);
     await expect(page.locator("#capabilities")).toHaveCSS("color", "rgb(243, 238, 226)");
-    await expect(page.locator("#method")).toHaveCSS("background-color", "rgb(2, 5, 15)");
+    await expect(page.locator("#method")).toHaveCSS("background-color", "rgb(14, 13, 12)");
 
     // Navigate directly to Capabilities via the header nav so the TV dive settles.
     await page.locator('.nav-entry[data-section="capabilities"]').click();
