@@ -16,98 +16,6 @@ const DRAW = { pathLength: 1 as const, className: "ep-d" };
 
 /* ───────────────────────── Capabilities: 4 Specimen Plates ───────────────────────── */
 
-function PlateMotion() {
-  return (
-    <g>
-      <path {...DRAW} className="ep-d ep-ax" d="M40 360H360M40 360V40" />
-      <path {...DRAW} className="ep-d ep-ax ep-thin" d="M40 200H360M200 40V360M40 40H360M360 40V360" />
-      <path {...DRAW} className="ep-d ep-hot" d="M40 360C91 360 136 40 360 40" strokeWidth={2} />
-      <path {...DRAW} d="M40 360L91 360M360 40L136 40" strokeDasharray="1" />
-      <circle {...DRAW} cx="91" cy="360" r="6" />
-      <circle {...DRAW} cx="136" cy="40" r="6" />
-      <circle className="ep-ride" r="7" cx="0" cy="0" />
-      <text x="48" y="30" className="ep-pt">1.0</text>
-      <text x="326" y="382" className="ep-pt">t</text>
-    </g>
-  );
-}
-
-function PlateNative() {
-  return (
-    <g>
-      <rect {...DRAW} x="125" y="40" width="150" height="320" rx="28" />
-      <path {...DRAW} d="M172 62H228" strokeWidth={2} className="ep-d ep-hot" />
-      <path {...DRAW} d="M155 118H245M155 140H215M155 162H235" />
-      <rect {...DRAW} x="155" y="196" width="90" height="70" rx="8" />
-      <path {...DRAW} d="M155 292H245M155 312H200" />
-      <path {...DRAW} d="M178 344H222" />
-      <circle {...DRAW} cx="325" cy="86" r="22" />
-      <path className="ep-d ep-fill" d="M325 64A22 22 0 0 1 325 108Z" pathLength={1} />
-      <path {...DRAW} d="M75 86H103M75 110H95" className="ep-d ep-ax" />
-    </g>
-  );
-}
-
-function PlateLocal() {
-  return (
-    <g>
-      <path {...DRAW} d="M130 100V200M270 100V200" />
-      <ellipse {...DRAW} cx="200" cy="100" rx="70" ry="22" />
-      <path {...DRAW} d="M130 150A70 22 0 0 0 270 150" />
-      <path {...DRAW} d="M130 200A70 22 0 0 0 270 200" className="ep-d ep-hot" strokeWidth={2} />
-      <path {...DRAW} d="M200 232V288" strokeDasharray="1" />
-      <circle {...DRAW} cx="200" cy="260" r="5" />
-      <rect {...DRAW} x="120" y="288" width="160" height="70" rx="6" />
-      <path {...DRAW} d="M96 372H304" />
-      <path {...DRAW} className="ep-d ep-ax" d="M290 58C276 58 272 40 288 38C292 20 320 22 322 38C340 38 340 58 322 58Z" />
-      <path {...DRAW} className="ep-d ep-ax" d="M278 70L334 26" />
-    </g>
-  );
-}
-
-function PlateSystem() {
-  const ticks = [40, 80, 120, 160, 200, 240, 280, 320, 360];
-  return (
-    <g>
-      {ticks.map((x) => (
-        <path key={`v${x}`} {...DRAW} className="ep-d ep-ax ep-thin" d={`M${x} 40V360`} />
-      ))}
-      {ticks.map((y) => (
-        <path key={`h${y}`} {...DRAW} className="ep-d ep-ax ep-thin" d={`M40 ${y}H360`} />
-      ))}
-      <rect {...DRAW} className="ep-d ep-hot" x="80" y="80" width="160" height="120" strokeWidth={2} />
-      <rect {...DRAW} x="240" y="200" width="80" height="80" />
-      <rect {...DRAW} x="120" y="240" width="80" height="40" />
-      <text x="82" y="352" className="ep-pt ep-big">Aa</text>
-      <text x="176" y="352" className="ep-pt ep-mid">Aa</text>
-      <text x="234" y="352" className="ep-pt ep-sm">Aa</text>
-    </g>
-  );
-}
-
-const CAP_PLATES = [PlateMotion, PlateNative, PlateLocal, PlateSystem];
-
-export const CapabilityPlatesSvg = memo(function CapabilityPlatesSvg({
-  activeIndex,
-}: {
-  activeIndex: number;
-}) {
-  return (
-    <svg viewBox="0 0 400 400" className="cap-plate-svg" role="img" aria-hidden="true">
-      {CAP_PLATES.map((Plate, index) => (
-        <g
-          key={index}
-          className={`cap-plate${index === activeIndex ? " is-on" : ""}`}
-          data-plate-index={index}
-        >
-          <Plate />
-        </g>
-      ))}
-    </svg>
-  );
-});
-
-/* ───────────────────────── Method: 4 Editorial Workflow Plates ───────────────────────── */
 
 /** 01 · Alignment: two perspectives converging inside a clear scope frame. */
 function StepAlignment() {
@@ -125,7 +33,6 @@ function StepAlignment() {
     </g>
   );
 }
-
 /** 02 · Key Direction: 2-3 decisive screens linked by a motion curve. */
 function StepDirection() {
   return (
@@ -144,7 +51,6 @@ function StepDirection() {
     </g>
   );
 }
-
 /** 03 · Focused Build: modular architecture blocks & clean signal flow. */
 function StepBuild() {
   return (
@@ -163,7 +69,6 @@ function StepBuild() {
     </g>
   );
 }
-
 /** 04 · Refine & Ship: multi-device verification & crisp release mark. */
 function StepShip() {
   return (
@@ -180,9 +85,7 @@ function StepShip() {
     </g>
   );
 }
-
 const STEP_PLATES = [StepAlignment, StepDirection, StepBuild, StepShip];
-
 export const MethodStepPlate = memo(function MethodStepPlate({
   index,
 }: {

@@ -158,9 +158,9 @@ export function PhoneBoothModel({ src, fallback, spin = 0.16, plateText }: Props
         className="contact-booth-still"
         src={asset(fallback)}
         srcSet={srcSetFor(fallback)}
-        sizes="(max-width: 1023px) 34vh, 44vh"
+        sizes="(max-width: 1023px) 29vh, 32vh"
         alt=""
-        loading="lazy"
+        loading="eager"
         decoding="async"
       />
     </div>

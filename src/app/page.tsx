@@ -3,6 +3,7 @@ import { getSiteContent } from "@/portfolio/content/source";
 import { jsonLd } from "@/portfolio/seo/site";
 import Portfolio from "@/portfolio/ui/Portfolio";
 import "@/portfolio/styles/portfolio.css";
+import "@/portfolio/styles/night.css";
 
 // Title / description / Open Graph come from the root layout (one source of truth).
 export const metadata: Metadata = { alternates: { canonical: "/" } };

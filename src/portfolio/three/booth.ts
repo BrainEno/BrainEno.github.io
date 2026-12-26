@@ -225,6 +225,35 @@ function retypeLettering(
   stage.add(plate);
 }
 
+/**
+ * Art direction for the body material, done in the shader so the 2 MB model
+ * stays untouched: the pinkish paint is pulled to pillar-box red, and the dark
+ * panes between knee and roof glow as if someone left the light on.
+ */
+function paintNightBooth(material: MeshStandardMaterial) {
+  material.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader
+      .replace("#include <common>", "#include <common>\nvarying vec3 vBooth;")
+      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvBooth = position;");
+    shader.fragmentShader = shader.fragmentShader
+      .replace("#include <common>", "#include <common>\nvarying vec3 vBooth;")
+      .replace(
+        "#include <map_fragment>",
+        `#include <map_fragment>
+        float paint = smoothstep(0.04, 0.16, diffuseColor.r - max(diffuseColor.g, diffuseColor.b));
+        diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.66, 0.13, 0.14), paint);
+        float paneDark = 1.0 - smoothstep(0.055, 0.085, max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)));
+        float pane = paneDark * (1.0 - paint) * step(-0.66, vBooth.y) * step(vBooth.y, 0.42) * step(max(abs(vBooth.x), abs(vBooth.z)), 0.43);`
+      )
+      .replace(
+        "#include <emissivemap_fragment>",
+        `#include <emissivemap_fragment>
+        float fromBulb = exp(-3.2 * distance(vec2(min(abs(vBooth.x), abs(vBooth.z)), vBooth.y), vec2(0.0, 0.46)));
+        totalEmissiveRadiance += pane * (vec3(0.11, 0.035, 0.008) + vec3(1.25, 0.66, 0.2) * fromBulb + vec3(0.14, 0.06, 0.01) * smoothstep(-0.66, 0.42, vBooth.y));`
+      );
+  };
+}
+
 export async function mountBooth(host: HTMLElement, options: BoothOptions): Promise<BoothHandle> {
   const requestedSpin = options.spin ?? 0.16;
   let reduceMotion = Boolean(options.reduceMotion);
@@ -253,14 +282,15 @@ export async function mountBooth(host: HTMLElement, options: BoothOptions): Prom
   camera.position.set(0, 0.56, 2.16);
   camera.lookAt(cameraTarget);
 
-  // Studio-ish lighting: a warm key from the page's right, a cool fill and a
-  // rim that separates the dark timber from the white contact sheet.
-  const hemi = new HemisphereLight(0xffffff, 0x2b2b2b, 0.78);
-  const key = new DirectionalLight(0xfff3e2, 1.85);
+  // Night street: a warm sodium key from the lamp above, a blue sky fill and a
+  // cold rim that lifts the silhouette off the dark page. The still image under
+  // the canvas is rendered from exactly this setup (scripts/booth-still.mjs).
+  const hemi = new HemisphereLight(0xaab8e8, 0x1a0d08, 0.7);
+  const key = new DirectionalLight(0xffd9a0, 1.9);
   key.position.set(2.6, 3.4, 2.9);
-  const fill = new DirectionalLight(0xc2d8ff, 0.55);
+  const fill = new DirectionalLight(0x7f9dff, 0.7);
   fill.position.set(-3.2, 1.3, 1.7);
-  const rim = new DirectionalLight(0xffffff, 0.85);
+  const rim = new DirectionalLight(0x9fbcff, 1.5);
   rim.position.set(-0.6, 2.2, -3.4);
   scene.add(hemi, key, fill, rim);
 
@@ -300,7 +330,8 @@ export async function mountBooth(host: HTMLElement, options: BoothOptions): Prom
     for (const material of materials) {
       const standard = material as MeshStandardMaterial;
       if (!standard.isMeshStandardMaterial) continue;
-      standard.envMapIntensity = 0.32;
+      standard.envMapIntensity = 0.2;
+      if (standard.map) paintNightBooth(standard);
       if (standard.map) standard.map.anisotropy = maxAnisotropy;
       if (standard.normalMap) standard.normalMap.anisotropy = maxAnisotropy;
       if (standard.metalnessMap) standard.metalnessMap.anisotropy = maxAnisotropy;
@@ -460,6 +491,8 @@ export async function mountBooth(host: HTMLElement, options: BoothOptions): Prom
   const clock = new Clock();
   let yaw = 0;
   let elapsed = 0;
+  // Idle motion eases in, so the first frames are pose-identical to the still.
+  let ramp = 0;
   let frame = 0;
   let paused = options.initiallyPaused ?? false;
 
@@ -480,11 +513,13 @@ export async function mountBooth(host: HTMLElement, options: BoothOptions): Prom
     if (!dragging) {
       yawVelocity *= 0.94;
       if (Math.abs(yawVelocity) < 0.002) yawVelocity = 0;
-      yaw += dt * spinRate + yawVelocity * dt;
+      ramp = Math.min(1, ramp + dt / 3);
+      yaw += dt * spinRate * ramp * ramp + yawVelocity * dt;
       dragPitch *= 0.995;
     }
 
-    pivot.rotation.y = yawOverride ?? (yaw + dragYaw);
+    // `data-turn` is the scroll-driven entrance spin, written by boothArrival.
+    pivot.rotation.y = yawOverride ?? (yaw + dragYaw + (reduceMotion ? 0 : Number(host.dataset.turn) || 0));
     pivot.rotation.x = 0.05 + dragPitch;
     // A slow vertical breath keeps the booth from feeling like a static mesh.
     stage.position.y = 0.5 + Math.sin(elapsed * 0.62) * (spinRate ? 0.006 : 0);
