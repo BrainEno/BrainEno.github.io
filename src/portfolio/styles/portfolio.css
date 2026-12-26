@@ -1577,7 +1577,7 @@ canvas[data-water-canvas] {
   position: absolute;
   inset: 0;
   z-index: 1;
-  background: radial-gradient(ellipse at 50% 48%, #0a1c52 0%, #020b26 60%, #020b26 100%);
+  background: radial-gradient(ellipse at 50% 48%, #161513 0%, #0e0d0c 62%, #0e0d0c 100%);
   opacity: 0;
   visibility: hidden;
 }
