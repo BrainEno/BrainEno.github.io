@@ -134,7 +134,7 @@ export const defaultContent: PortfolioContent = {
           previewSrc: "/videos/red-room-link-film.mp4",
           poster: "/images/works/red-room-link-poster.webp",
         },
-        url: "https://github.com/BrainEno/lynchian-character-match-game",
+        url: "https://github.com/BrainEno/lynch-match",
         liveUrl: "https://lynch-match.netlify.app",
         isPrivate: false,
         description: {
