@@ -8,6 +8,7 @@ import {
   containsPoint,
   createMobileChannelController,
   createTransitionEpoch,
+  dominantRowIndexForBand,
   guideRowVisibility,
   nearestRowIndex,
   ownsPlaybackResult,
@@ -238,6 +239,36 @@ test("nearestRowIndex picks the row center closest to the tuner line", () => {
   assert.equal(nearestRowIndex(420, rows), -1);
   assert.equal(nearestRowIndex(200, []), -1);
   assert.equal(nearestRowIndex(Number.NaN, rows), -1);
+});
+
+test("dominantRowIndexForBand selects the row occupying the largest share of the TV screen", () => {
+  const screen = { top: 550, bottom: 650 };
+  const rows = [
+    { top: 430, bottom: 525 }, // above TV screen
+    { top: 525, bottom: 640 }, // covers 90px of TV screen
+    { top: 640, bottom: 740 }, // covers 10px of TV screen
+  ];
+  assert.equal(dominantRowIndexForBand(screen, rows), 1);
+
+  // When row 2 moves up to occupy more of the screen than row 1, row 2 wins.
+  const scrolled = [
+    { top: 340, bottom: 435 },
+    { top: 435, bottom: 570 }, // covers 20px
+    { top: 570, bottom: 670 }, // covers 80px
+  ];
+  assert.equal(dominantRowIndexForBand(screen, scrolled), 2);
+
+  // Equal overlap breaks toward the row whose center is closer to the screen center.
+  const tie = [
+    { top: 500, bottom: 600 }, // overlap 50, center 550 (dist 50)
+    { top: 600, bottom: 650 }, // overlap 50, center 625 (dist 25)
+  ];
+  assert.equal(dominantRowIndexForBand(screen, tie), 1);
+
+  // No overlap returns -1.
+  assert.equal(dominantRowIndexForBand(screen, [{ top: 100, bottom: 200 }]), -1);
+  assert.equal(dominantRowIndexForBand(screen, []), -1);
+  assert.equal(dominantRowIndexForBand({ top: 650, bottom: 550 }, rows), -1);
 });
 
 test("guideRowVisibility fades rows smoothly and disables taps above the TV cutoff", () => {

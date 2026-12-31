@@ -17,7 +17,7 @@ import { createRateLimitedTask } from "./pointer-sync";
 import { marqueeBoostFromVelocity } from "./marquee-speed";
 import {
   createMobileChannelController,
-  nearestRowIndex,
+  dominantRowIndexForBand,
 } from "../ui/tv-transition";
 
 export const DESKTOP_QUERY = "(min-width: 768px)";
@@ -1100,6 +1100,7 @@ function television(scope: HTMLElement, opts: ChoreographyOptions, desktop: bool
   }
 
   const rows = gsap.utils.toArray<HTMLElement>(".work-row", section);
+  const screenEl = stageEl?.querySelector<HTMLElement>(".tv-screen") ?? null;
   let guideRaf = 0;
   const mobileChannel = !hoverCapable
     ? createMobileChannelController(
@@ -1116,15 +1117,25 @@ function television(scope: HTMLElement, opts: ChoreographyOptions, desktop: bool
       )
     : null;
 
+  const screenBand = () => {
+    const stageRect = stageEl?.getBoundingClientRect();
+    const screenRect = screenEl?.getBoundingClientRect();
+    if (screenRect && screenRect.height > 0) {
+      return { top: screenRect.top, bottom: screenRect.bottom };
+    }
+    const top = stageRect ? stageRect.top + stageRect.height * 0.65 : window.innerHeight * 0.65;
+    const bottom = stageRect ? stageRect.top + stageRect.height * 0.78 : window.innerHeight * 0.78;
+    return { top, bottom };
+  };
+
   const evaluateMobileGuide = (lockImmediately = false) => {
     if (!mobileChannel || !stageEl || rows.length === 0) return;
     if (phase !== "rows") return;
-    // Batched reads before any writes.
-    const stageRect = stageEl.getBoundingClientRect();
+    // Batched reads before any writes: match the row occupying the largest
+    // vertical share of the actual CRT glass aperture.
+    const band = screenBand();
     const rowRects = rows.map((row) => row.getBoundingClientRect());
-    const tunerY = stageRect.top + stageRect.height * 0.42;
-    const edgePad = Math.max(48, Math.round(stageRect.height * 0.16));
-    const index = nearestRowIndex(tunerY, rowRects, edgePad);
+    const index = dominantRowIndexForBand(band, rowRects);
 
     if (lockImmediately) mobileChannel.lockNow(index);
     else mobileChannel.update(index);
@@ -1151,8 +1162,8 @@ function television(scope: HTMLElement, opts: ChoreographyOptions, desktop: bool
     ScrollTrigger.addEventListener("scrollEnd", onMobileScrollEnd);
     ScrollTrigger.create({
       trigger: ".work-rows",
-      start: "top 85%",
-      end: "bottom 40%",
+      start: "top bottom",
+      end: "bottom top",
       onEnter: queueMobileGuide,
       onEnterBack: queueMobileGuide,
       onUpdate: queueMobileGuide,
@@ -1175,7 +1186,16 @@ function television(scope: HTMLElement, opts: ChoreographyOptions, desktop: bool
 
     if (!desktop && !reduce && rows.length > 1) {
       let snapPoints = rows.map((_, i) => i / (rows.length - 1));
-      const tunerOffset = () => Math.round((stageEl?.clientHeight || window.innerHeight) * 0.42);
+      const tunerOffset = () => {
+        if (screenEl && stageEl) {
+          const stageRect = stageEl.getBoundingClientRect();
+          const screenRect = screenEl.getBoundingClientRect();
+          if (screenRect.height > 0) {
+            return Math.round((screenRect.top + screenRect.bottom) / 2 - stageRect.top);
+          }
+        }
+        return Math.round((stageEl?.clientHeight || window.innerHeight) * 0.71);
+      };
       const measureSnapPoints = () => {
         const centers = rows.map((row) => row.offsetTop + row.offsetHeight / 2);
         const first = centers[0];

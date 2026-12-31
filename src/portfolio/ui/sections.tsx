@@ -663,10 +663,16 @@ export function Works({
                   onClick={(event) => {
                     /*
                      * Keyboard-generated clicks have detail=0 and must keep
-                     * their normal behavior: open the focused project. Only
-                     * pointer clicks can be glass gestures.
+                     * their normal behavior: open the focused project. On touch
+                     * devices, the active row sits directly over the CRT glass,
+                     * so tapping a row opens its theater rather than toggling
+                     * the small preview video. Only hover-capable pointer clicks
+                     * delegate glass gestures to the TV control.
                      */
-                    if (event.detail > 0) {
+                    const hoverCapable =
+                      typeof window !== "undefined" &&
+                      window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+                    if (event.detail > 0 && hoverCapable) {
                       const works = event.currentTarget.closest(".works");
                       const control = works
                         ? videoControlAtPoint(works, event.clientX, event.clientY)

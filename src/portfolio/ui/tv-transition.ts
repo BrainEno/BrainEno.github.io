@@ -126,6 +126,53 @@ export function nearestRowIndex(
 }
 
 /**
+ * Resolve the work row occupying the largest vertical share of the TV screen
+ * band (`band.top`..`band.bottom`). Ties break toward the row whose centre is
+ * closest to the band's vertical centre. Returns `-1` when no row overlaps the
+ * band by at least `minOverlap` pixels (or when inputs are empty / non-finite).
+ */
+export function dominantRowIndexForBand(
+  band: RowRect,
+  rowRects: ReadonlyArray<RowRect>,
+  minOverlap = 1
+): number {
+  if (
+    rowRects.length === 0 ||
+    !Number.isFinite(band.top) ||
+    !Number.isFinite(band.bottom) ||
+    band.bottom <= band.top
+  ) {
+    return -1;
+  }
+
+  const bandCenter = (band.top + band.bottom) / 2;
+  let bestIndex = -1;
+  let bestOverlap = 0;
+  let bestDistance = Number.POSITIVE_INFINITY;
+
+  for (let i = 0; i < rowRects.length; i += 1) {
+    const rect = rowRects[i];
+    if (!Number.isFinite(rect.top) || !Number.isFinite(rect.bottom) || rect.bottom <= rect.top) {
+      continue;
+    }
+    const overlap = Math.min(rect.bottom, band.bottom) - Math.max(rect.top, band.top);
+    if (overlap < minOverlap) continue;
+    const center = (rect.top + rect.bottom) / 2;
+    const distance = Math.abs(center - bandCenter);
+    if (
+      overlap > bestOverlap + 0.5 ||
+      (Math.abs(overlap - bestOverlap) <= 0.5 && distance < bestDistance)
+    ) {
+      bestIndex = i;
+      bestOverlap = overlap;
+      bestDistance = distance;
+    }
+  }
+
+  return bestIndex;
+}
+
+/**
  * Smoothly fade out rows as they climb into the upper TV area on mobile and
  * disable pointer interaction before they can intercept taps on the glass.
  */

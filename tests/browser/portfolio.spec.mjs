@@ -139,7 +139,52 @@ test("home, work and offline shell inherit the root theme without hydration", as
   }
 });
 
-test("mobile TV keeps the active row synced with the screen and clear of the glass", async ({ browser, baseURL }) => {
+test("mobile header keeps brand, language switch, and all nav entries clear and unclipped", async ({ browser, baseURL }) => {
+  const context = await browser.newContext({
+    baseURL,
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    isMobile: true,
+  });
+  try {
+    const page = await context.newPage();
+    await page.goto("/");
+    await expect(page.locator(".preloader")).toBeHidden({ timeout: 25000 });
+
+    const assertHeaderLayout = async (label) => {
+      const metrics = await page.evaluate(() => {
+        const name = document.querySelector(".header-name").getBoundingClientRect();
+        const lang = document.querySelector(".lang-switch").getBoundingClientRect();
+        const nav = document.querySelector(".nav").getBoundingClientRect();
+        const entries = [...document.querySelectorAll(".nav-entry")].map((el) => {
+          const r = el.getBoundingClientRect();
+          return { text: el.textContent?.trim() ?? "", left: r.left, right: r.right, top: r.top, bottom: r.bottom };
+        });
+        return { vw: window.innerWidth, name, lang, nav, entries };
+      });
+      expect(metrics.name.right, `${label}: brand overlaps lang switch`).toBeLessThan(metrics.lang.left);
+      expect(metrics.name.bottom, `${label}: brand overlaps nav row`).toBeLessThanOrEqual(metrics.nav.top + 1);
+      expect(metrics.lang.bottom, `${label}: lang switch overlaps nav row`).toBeLessThanOrEqual(metrics.nav.top + 1);
+      for (let i = 0; i < metrics.entries.length; i += 1) {
+        const entry = metrics.entries[i];
+        expect(entry.left, `${label}: ${entry.text} clipped on left`).toBeGreaterThanOrEqual(0);
+        expect(entry.right, `${label}: ${entry.text} clipped on right`).toBeLessThanOrEqual(metrics.vw);
+        if (i > 0) {
+          expect(entry.left, `${label}: ${entry.text} overlaps previous nav item`).toBeGreaterThan(metrics.entries[i - 1].right);
+        }
+      }
+    };
+
+    await assertHeaderLayout("default-lang");
+    await page.locator(".lang:not(.is-selected)").click();
+    await page.waitForTimeout(200);
+    await assertHeaderLayout("toggled-lang");
+  } finally {
+    await context.close();
+  }
+});
+
+test("mobile TV keeps the active row synced with the TV screen band and autoplays matching videos", async ({ browser, baseURL }) => {
   test.setTimeout(90000);
   const context = await browser.newContext({
     baseURL,
@@ -164,24 +209,37 @@ test("mobile TV keeps the active row synced with the screen and clear of the gla
         if (!row || !rig || !screen) return null;
         const rowRect = row.getBoundingClientRect();
         const screenRect = screen.getBoundingClientRect();
+        const overlap = Math.max(0, Math.min(rowRect.bottom, screenRect.bottom) - Math.max(rowRect.top, screenRect.top));
         return {
           scrollY: Math.round(window.scrollY),
           activeIndex: activeRow ? Number(activeRow.getAttribute("data-work-index")) : -1,
           active: rig.getAttribute("data-active"),
           shownId: rig.getAttribute("data-shown-id") ?? "",
           workId: row.getAttribute("data-work-id") ?? "",
-          rowBottom: Math.round(rowRect.bottom),
-          screenTop: Math.round(screenRect.top),
+          overlap: Math.round(overlap),
+          screenHeight: Math.round(screenRect.height),
         };
       }, index);
 
-    const scrollToRow = (index) =>
-      page.evaluate((idx) => {
+    const scrollToRow = async (index) => {
+      await page.evaluate(() => {
+        const works = document.querySelector("#works");
+        const screen = document.querySelector(".tv-screen");
+        if (works && screen && screen.getBoundingClientRect().top > window.innerHeight) {
+          window.scrollTo(0, works.getBoundingClientRect().top + window.scrollY + 10);
+        }
+      });
+      await page.waitForTimeout(120);
+      await page.evaluate((idx) => {
         const row = document.querySelectorAll(".work-row")[idx];
-        if (!row) return;
+        const screen = document.querySelector(".tv-screen");
+        if (!row || !screen) return;
         const rect = row.getBoundingClientRect();
-        window.scrollBy(0, (rect.top + rect.bottom) / 2 - window.innerHeight * 0.42);
+        const screenRect = screen.getBoundingClientRect();
+        const targetY = (screenRect.top + screenRect.bottom) / 2;
+        window.scrollBy(0, (rect.top + rect.bottom) / 2 - targetY);
       }, index);
+    };
 
     // Programmatic jumps still pass through ScrollTrigger snap and the
     // asynchronous CRT commit. Wait for a genuinely settled channel instead
@@ -198,7 +256,7 @@ test("mobile TV keeps the active row synced with the screen and clear of the gla
             state.active === "true" &&
             state.workId !== "" &&
             state.shownId === state.workId &&
-            state.rowBottom <= state.screenTop + 2
+            state.overlap >= Math.min(40, Math.round(state.screenHeight * 0.4))
         );
         const signature = JSON.stringify(state);
         if (ready && signature === lastSignature) {
